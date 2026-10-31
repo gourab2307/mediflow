@@ -1,9 +1,11 @@
 
 import { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext.jsx';
 
 function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [searchParams] = useSearchParams();
+  const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -12,6 +14,7 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   async function handleSubmit(event) {
     event.preventDefault();
@@ -46,8 +49,7 @@ function AuthPage() {
       if (isLogin) {
         const { token, user } = result.data;
 
-        localStorage.setItem('mediflow-token', token);
-        localStorage.setItem('mediflow-user', JSON.stringify(user));
+        login(user, token);
 
         if (user.role === 'admin') {
           navigate('/admin/dashboard');

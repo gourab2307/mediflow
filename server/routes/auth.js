@@ -94,11 +94,18 @@ router.post('/login', async (req, res) => {
     }).select('+password');
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid email or password.',
-      });
-    }
+  return res.status(401).json({
+    success: false,
+    message: 'Invalid email or password.',
+  });
+}
+
+if (user.isActive === false) {
+  return res.status(403).json({
+    success: false,
+    message: 'This account has been deactivated. Please contact the hospital administrator.',
+  });
+}
 
     if (!process.env.JWT_SECRET) {
       console.error('JWT_SECRET is not configured.');

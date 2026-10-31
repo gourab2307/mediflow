@@ -6,6 +6,8 @@ const cors = require('cors');
 const mongoose = require('mongoose');
 const Patient = require('./models/Patient');
 const authRoutes = require('./routes/auth');
+const departmentRoutes = require('./routes/departments');
+const doctorRoutes = require('./routes/doctors');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
@@ -14,7 +16,8 @@ const PORT = process.env.PORT || 5001;
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 app.use('/api/auth', authRoutes);
-
+app.use('/api/departments', departmentRoutes);
+app.use('/api/doctors', doctorRoutes);
 // Test route
 app.get('/', (req, res) => {
   res.send('MediFlow backend is running!');

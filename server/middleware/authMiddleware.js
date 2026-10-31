@@ -21,11 +21,18 @@ async function protect(req, res, next) {
     const user = await User.findById(decoded.sub);
 
     if (!user) {
-      return res.status(401).json({
-        success: false,
-        message: 'User account not found.',
-      });
-    }
+  return res.status(401).json({
+    success: false,
+    message: 'User account not found.',
+  });
+}
+
+if (user.isActive === false) {
+  return res.status(403).json({
+    success: false,
+    message: 'Your account has been deactivated. Please contact the hospital administrator.',
+  });
+}
 
     req.user = user;
 

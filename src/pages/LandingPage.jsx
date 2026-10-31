@@ -1,4 +1,5 @@
 import { motion, useReducedMotion } from 'motion/react'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 
 import {
   Activity,
@@ -16,7 +17,7 @@ import {
   Users,
   X,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import ThemeToggle from '../components/ThemeToggle.jsx'
 
 const features = [
@@ -47,153 +48,7 @@ const features = [
 ]
 
 function LandingPage() {
-  const [patients, setPatients] = useState([])
-const [loadingPatients, setLoadingPatients] = useState(true)
-const [patientError, setPatientError] = useState('')
-const [editingPatient, setEditingPatient] = useState(null)
-const [formData, setFormData] = useState({
-  name: '',
-  age: '',
-  gender: 'Male',
-  phone: '',
-})
 
-const [savingPatient, setSavingPatient] = useState(false)
-const [formMessage, setFormMessage] = useState('')
-
-async function handleRegisterPatient(event) {
-  event.preventDefault()
-
-  setSavingPatient(true)
-  setFormMessage('')
-
-  try {
-    const response = await fetch('http://localhost:5001/api/patients', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        ...formData,
-        age: Number(formData.age),
-      }),
-    })
-
-    const result = await response.json()
-
-    if (!response.ok) {
-      throw new Error(result.message || 'Failed to register patient')
-    }
-
-    setPatients((currentPatients) => [
-      ...currentPatients,
-      result.data,
-    ])
-
-    setFormData({
-      name: '',
-      age: '',
-      gender: 'Male',
-      phone: '',
-    })
-
-    setFormMessage('Patient registered successfully!')
-  } catch (error) {
-    setFormMessage(error.message)
-  } finally {
-    setSavingPatient(false)
-  }
-}
-
-async function handleUpdatePatient(event) {
-  event.preventDefault()
-
-  try {
-    const response = await fetch(
-      `http://localhost:5001/api/patients/${editingPatient._id}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          ...editingPatient,
-          age: Number(editingPatient.age),
-        }),
-      }
-    )
-
-    const result = await response.json()
-
-    if (!response.ok) {
-      throw new Error(result.message || 'Failed to update patient')
-    }
-
-    setPatients((currentPatients) =>
-      currentPatients.map((patient) =>
-        patient._id === editingPatient._id
-          ? result.data
-          : patient
-      )
-    )
-
-    setEditingPatient(null)
-    setFormMessage('Patient updated successfully!')
-  } catch (error) {
-    setFormMessage(error.message)
-  }
-}
-
-async function handleDeletePatient(patientId) {
-  try {
-    const response = await fetch(
-      `http://localhost:5001/api/patients/${patientId}`,
-      {
-        method: 'DELETE',
-      }
-    )
-
-    const result = await response.json()
-
-    if (!response.ok) {
-      throw new Error(result.message || 'Failed to delete patient')
-    }
-
-    setPatients((currentPatients) =>
-      currentPatients.filter((patient) => patient._id !== patientId)
-    )
-
-    if (editingPatient?._id === patientId) {
-      setEditingPatient(null)
-    }
-
-    setFormMessage('Patient deleted successfully!')
-  } catch (error) {
-    setFormMessage(error.message)
-  }
-}
-
-
-useEffect(() => {
-  async function fetchPatients() {
-    try {
-      const response = await fetch('http://localhost:5001/api/patients')
-
-      if (!response.ok) {
-        throw new Error('Failed to fetch patients')
-      }
-
-      const result = await response.json()
-      setPatients(result.data)
-    } catch (error) {
-      setPatientError(error.message)
-    } finally {
-      setLoadingPatients(false)
-    }
-  }
-
-  fetchPatients()
-}, [])
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
@@ -230,19 +85,19 @@ useEffect(() => {
   <div className="hidden shrink-0 items-center gap-3 md:flex">
     <ThemeToggle />
 
-    <a
-      href="#get-started"
-      className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:bg-[var(--color-surface-muted)]"
-    >
-      Log in
-    </a>
+    <Link
+  to="/auth"
+  className="rounded-xl px-4 py-2.5 text-sm font-semibold text-[var(--color-text)] transition hover:bg-[var(--color-surface-muted)]"
+>
+  Log in
+</Link>
 
-    <a
-      href="#get-started"
+    <Link
+      to="/auth?mode=register"
       className="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700"
     >
       Get started <ArrowRight className="ml-1 inline" size={16} />
-    </a>
+    </Link>
   </div>
 
   {/* Mobile actions */}
@@ -290,21 +145,21 @@ useEffect(() => {
 
         <div className="my-2 border-t border-[var(--color-border)]" />
 
-        <a
-          href="#get-started"
-          onClick={() => setMenuOpen(false)}
-          className="rounded-xl px-4 py-3 text-center text-base font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]"
-        >
-          Log in
-        </a>
+        <Link
+  to="/auth"
+  onClick={() => setMenuOpen(false)}
+  className="rounded-xl px-4 py-3 text-center text-base font-semibold text-[var(--color-text)] hover:bg-[var(--color-surface-muted)]"
+>
+  Log in
+</Link>
 
-        <a
-          href="#get-started"
-          onClick={() => setMenuOpen(false)}
-          className="mobile-primary-action rounded-xl bg-teal-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-teal-700"
-        >
-          Get started <ArrowRight className="ml-1 inline" size={16} />
-        </a>
+<Link
+  to="/auth?mode=register"
+  onClick={() => setMenuOpen(false)}
+  className="mobile-primary-action rounded-xl bg-teal-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-teal-700"
+>
+  Get started <ArrowRight className="ml-1 inline" size={16} />
+</Link>
       </div>
     </div>
   )}
@@ -408,8 +263,8 @@ useEffect(() => {
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
         <Users className="mb-3 text-teal-700" size={21} />
         <p className="text-2xl font-bold text-[var(--color-text)]">
-          {loadingPatients ? '...' : patientError ? '—' : patients.length}
-        </p>
+  60+
+</p>
         <p className="mt-1 text-xs text-[var(--color-text-muted)]">Patient profiles</p>
       </div>
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
@@ -468,256 +323,6 @@ useEffect(() => {
 </div>
 </section>  
 
-{/* Patient Records Section */}
-<section id="patients" className="py-16 sm:py-20">
-  <div className="mx-auto max-w-7xl px-6">
-    <div className="mb-8">
-      <p className="text-sm font-semibold uppercase tracking-widest text-[var(--color-accent)]">
-        Live Data
-      </p>
-
-      <h2 className="mt-2 text-3xl font-bold tracking-tight">
-        Patient Records
-      </h2>
-
-      <p className="mt-3 text-[var(--color-text-muted)]">
-        Patient information retrieved from the MediFlow database.
-      </p>
-      {/* Add Patient Form */}
-<form
-  className="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
-  onSubmit={handleRegisterPatient}
->
-  <h3 className="mb-5 text-xl font-semibold text-[var(--color-text)]">
-    Register New Patient
-  </h3>
-
-  <div className="grid gap-4 sm:grid-cols-2">
-    <input
-      type="text"
-      placeholder="Patient name"
-      value={formData.name}
-      onChange={(event) =>
-        setFormData({ ...formData, name: event.target.value })
-      }
-      required
-      className="rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-teal-600"
-    />
-
-    <input
-      type="number"
-      placeholder="Age"
-      min="0"
-      value={formData.age}
-      onChange={(event) =>
-        setFormData({ ...formData, age: event.target.value })
-      }
-      required
-      className="rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-teal-600"
-    />
-
-    <select
-      value={formData.gender}
-      onChange={(event) =>
-        setFormData({ ...formData, gender: event.target.value })
-      }
-      className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
-    >
-      <option value="Male">Male</option>
-      <option value="Female">Female</option>
-      <option value="Other">Other</option>
-    </select>
-
-    <input
-      type="tel"
-      placeholder="Phone number"
-      value={formData.phone}
-      onChange={(event) =>
-        setFormData({ ...formData, phone: event.target.value })
-      }
-      required
-      className="rounded-xl border border-gray-300 px-4 py-3 outline-none focus:border-teal-600"
-    />
-  </div>
-
-  <button
-    type="submit"
-    disabled={savingPatient}
-    className="mt-5 rounded-xl bg-teal-700 px-6 py-3 font-medium text-white transition hover:bg-teal-800"
-  >
-    {savingPatient ? 'Registering...' : 'Register Patient'}
-  </button>
-  {formMessage && (
-  <p
-    className={`mt-4 text-sm font-medium ${
-      formMessage.includes('successfully')
-        ? 'text-emerald-600'
-        : 'text-red-600'
-    }`}
-  >
-    {formMessage}
-  </p>
-)}
-</form>
-    </div>
-
-    {loadingPatients ? (
-      <p className="text-gray-500">Loading patient records...</p>
-    ) : patientError ? (
-      <p className="text-red-500">
-        Unable to load patients: {patientError}
-      </p>
-    ) : patients.length === 0 ? (
-      <p className="rounded-xl border border-gray-200 p-6 text-gray-500">
-        No patient records found. Add a patient through the API to see it here.
-      </p>
-    ) : (
-      <div className="overflow-x-auto rounded-2xl border border-gray-200">
-        {/* Edit Patient Form */}
-{editingPatient && (
-  <form
-    className="mb-8 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6"
-    onSubmit={handleUpdatePatient}
-  >
-    <h3 className="mb-5 text-xl font-semibold text-[var(--color-text)]">
-      Edit Patient Details
-    </h3>
-
-    <div className="grid gap-4 sm:grid-cols-2">
-      <input
-        type="text"
-        placeholder="Patient name"
-        value={editingPatient.name}
-        onChange={(event) =>
-          setEditingPatient({
-            ...editingPatient,
-            name: event.target.value,
-          })
-        }
-        required
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] outline-none focus:border-[var(--color-accent)]"
-      />
-
-      <input
-        type="number"
-        placeholder="Age"
-        min="0"
-        value={editingPatient.age}
-        onChange={(event) =>
-          setEditingPatient({
-            ...editingPatient,
-            age: event.target.value,
-          })
-        }
-        required
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
-      />
-
-      <select
-        value={editingPatient.gender}
-        onChange={(event) =>
-          setEditingPatient({
-            ...editingPatient,
-            gender: event.target.value,
-          })
-        }
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:border-[var(--color-accent)]"
-      >
-        <option value="Male">Male</option>
-        <option value="Female">Female</option>
-        <option value="Other">Other</option>
-      </select>
-
-      <input
-        type="tel"
-        placeholder="Phone number"
-        value={editingPatient.phone}
-        onChange={(event) =>
-          setEditingPatient({
-            ...editingPatient,
-            phone: event.target.value,
-          })
-        }
-        required
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] placeholder:text-[var(--color-text-muted)] outline-none focus:border-[var(--color-accent)]"
-      />
-    </div>
-
-    <div className="mt-5 flex gap-3">
-      <button
-        type="submit"
-        className="rounded-xl bg-[var(--color-accent)] px-6 py-3 font-medium text-white hover:bg-[var(--color-accent-hover)]"
-      >
-        Save Changes
-      </button>
-
-      <button
-        type="button"
-        onClick={() => setEditingPatient(null)}
-        className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3 font-medium text-[var(--color-text)] hover:bg-[var(--color-surface-hover)]"
-      >
-        Cancel
-      </button>
-    </div>
-  </form>
-)}
-        <table className="w-full text-left text-sm">
-          <thead className="bg-[var(--color-surface-muted)] text-[var(--color-text-muted)]">
-            <tr>
-              <th className="px-6 py-4 font-semibold">Name</th>
-              <th className="px-6 py-4 font-semibold">Age</th>
-              <th className="px-6 py-4 font-semibold">Gender</th>
-              <th className="px-6 py-4 font-semibold">Phone</th>
-              <th className="px-6 py-4 font-semibold">Actions</th>
-            </tr>
-          </thead>
-
-          <tbody className="divide-y divide-[var(--color-border)]">
-            {patients.map((patient) => (
-              <tr key={patient._id}>
-                <td className="px-6 py-4 font-medium">
-                  {patient.name}
-                </td>
-                <td className="px-6 py-4">{patient.age}</td>
-                <td className="px-6 py-4">{patient.gender}</td>
-                <td className="px-6 py-4">{patient.phone}</td>
-                
-<td className="px-6 py-4">
-  <div className="flex gap-2">
-    <button
-      type="button"
-      onClick={() => setEditingPatient(patient)}
-      className="rounded-lg bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)]"
-    >
-      Edit
-    </button>
-
-    <button
-      type="button"
-      onClick={() => {
-        const confirmed = window.confirm(
-          `Are you sure you want to delete ${patient.name}?`
-        )
-
-        if (confirmed) {
-          handleDeletePatient(patient._id)
-        }
-      }}
-      className="rounded-lg bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700"
-    >
-      Delete
-    </button>
-  </div>
-</td>
-
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-    )}
-  </div>
-</section>
 
 
         {/* Feature section */}

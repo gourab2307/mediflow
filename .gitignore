@@ -31,3 +31,4 @@ dist-ssr
 # Local environment files
 .DS_Store
 
+server/createAdmin.js

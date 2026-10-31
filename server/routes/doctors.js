@@ -1,0 +1,460 @@
+
+const express = require('express');
+const mongoose = require('mongoose');
+const User = require('../models/User');
+const Doctor = require('../models/Doctor');
+const Department = require('../models/Department');
+const { protect, authorize } = require('../middleware/authMiddleware');
+
+const router = express.Router();
+
+// Create a doctor account and professional profile
+router.post('/', protect, authorize('admin'), async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    const {
+      name,
+      email,
+      password,
+      specialization,
+      qualification,
+      experience,
+      phone,
+      department,
+      consultationFee,
+      bio,
+      profileImage,
+    } = req.body;
+
+    if (
+      !name?.trim() ||
+      !email?.trim() ||
+      !password ||
+      !specialization?.trim() ||
+      !qualification?.trim() ||
+      experience === undefined ||
+      !phone?.trim() ||
+      consultationFee === undefined
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide all required doctor details.',
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'Password must be at least 8 characters long.',
+      });
+    }
+
+    if (
+      !Number.isFinite(Number(experience)) ||
+      Number(experience) < 0 ||
+      !Number.isFinite(Number(consultationFee)) ||
+      Number(consultationFee) < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'Experience and consultation fee must be valid non-negative numbers.',
+      });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (await User.exists({ email: normalizedEmail })) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists.',
+      });
+    }
+
+    if (department) {
+      if (!mongoose.isValidObjectId(department)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid department ID.',
+        });
+      }
+
+      const departmentExists = await Department.exists({
+        _id: department,
+        isActive: true,
+      });
+
+      if (!departmentExists) {
+        return res.status(400).json({
+          success: false,
+          message: 'Selected department does not exist or is inactive.',
+        });
+      }
+    }
+
+    const bcrypt = require('bcryptjs');
+    const hashedPassword = await bcrypt.hash(password, 12);
+
+    let createdDoctor;
+
+    await session.withTransaction(async () => {
+      const [user] = await User.create(
+        [
+          {
+            name: name.trim(),
+            email: normalizedEmail,
+            password: hashedPassword,
+            role: 'doctor',
+          },
+        ],
+        { session }
+      );
+
+      const [doctor] = await Doctor.create(
+        [
+          {
+            userId: user._id,
+            name: name.trim(),
+            specialization: specialization.trim(),
+            qualification: qualification.trim(),
+            experience: Number(experience),
+            phone: phone.trim(),
+            department: department || null,
+            consultationFee: Number(consultationFee),
+            bio: bio || '',
+            profileImage: profileImage || '',
+          },
+        ],
+        { session }
+      );
+
+      createdDoctor = doctor;
+    });
+
+    const doctor = await Doctor.findById(createdDoctor._id)
+      .populate('department', 'name')
+      .populate('userId', 'name email role');
+
+    return res.status(201).json({
+      success: true,
+      message: 'Doctor account and profile created successfully.',
+      data: doctor,
+    });
+  } catch (error) {
+    if (error.code === 11000) {
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists.',
+      });
+    }
+
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  } finally {
+    await session.endSession();
+  }
+});
+
+
+// Get all doctors
+router.get('/', protect, authorize('admin'), async (req, res) => {
+  try {
+    const doctors = await Doctor.find()
+      .populate('userId', 'name email role')
+      .populate('department', 'name')
+      .sort({ createdAt: -1 });
+
+    res.status(200).json({
+      success: true,
+      count: doctors.length,
+      data: doctors,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Get a single doctor by ID
+router.get('/:id', protect, authorize('admin', 'doctor'), async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid doctor ID.',
+      });
+    }
+
+    const doctor = await Doctor.findById(req.params.id)
+      .populate('userId', 'name email role')
+      .populate('department', 'name');
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found.',
+      });
+    }
+
+    // Doctors can only access their own profile
+    if (
+      req.user.role === 'doctor' &&
+      doctor.userId._id.toString() !== req.user._id.toString()
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'You can only access your own doctor profile.',
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      data: doctor,
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Update doctor professional details
+router.put('/:id', protect, authorize('admin'), async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid doctor ID.',
+      });
+    }
+
+    const allowedFields = [
+      'name',
+      'specialization',
+      'qualification',
+      'experience',
+      'phone',
+      'department',
+      'consultationFee',
+      'availabilityStatus',
+      'bio',
+      'profileImage',
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'No valid fields provided for update.',
+      });
+    }
+
+    if (updates.department) {
+      if (!mongoose.isValidObjectId(updates.department)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid department ID.',
+        });
+      }
+
+      const departmentExists = await Department.exists({
+        _id: updates.department,
+        isActive: true,
+      });
+
+      if (!departmentExists) {
+        return res.status(400).json({
+          success: false,
+          message: 'Selected department does not exist or is inactive.',
+        });
+      }
+    }
+
+    const doctor = await Doctor.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      {
+        new: true,
+        runValidators: true,
+      }
+    )
+      .populate('userId', 'name email role')
+      .populate('department', 'name');
+
+    if (!doctor) {
+      return res.status(404).json({
+        success: false,
+        message: 'Doctor not found.',
+      });
+    }
+
+    // Keep the linked User account name synchronized
+    if (updates.name) {
+      await User.findByIdAndUpdate(doctor.userId._id, {
+        name: updates.name,
+      });
+    }
+
+    res.status(200).json({
+      success: true,
+      message: 'Doctor updated successfully.',
+      data: doctor,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+});
+
+// Soft-delete (deactivate) a doctor
+router.delete('/:id', protect, authorize('admin'), async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid doctor ID.',
+      });
+    }
+
+    let deactivatedDoctor;
+
+    await session.withTransaction(async () => {
+      const doctor = await Doctor.findById(req.params.id).session(session);
+
+      if (!doctor) {
+        const error = new Error('Doctor not found.');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (!doctor.isActive) {
+        const error = new Error('Doctor is already deactivated.');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      doctor.isActive = false;
+      doctor.availabilityStatus = 'Unavailable';
+
+      await doctor.save({ session });
+
+      const user = await User.findByIdAndUpdate(
+        doctor.userId,
+        { isActive: false },
+        { new: true, session }
+      );
+
+      if (!user) {
+        throw new Error('Linked user account not found.');
+      }
+
+      // Remove the doctor as department head, if applicable
+      await Department.updateMany(
+        { headOfDepartment: doctor._id },
+        { $set: { headOfDepartment: null } },
+        { session }
+      );
+
+      deactivatedDoctor = doctor;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Doctor deactivated successfully.',
+      data: {
+        doctorId: deactivatedDoctor._id,
+        isActive: deactivatedDoctor.isActive,
+        availabilityStatus: deactivatedDoctor.availabilityStatus,
+      },
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Unable to deactivate doctor.',
+    });
+  } finally {
+    await session.endSession();
+  }
+});
+// Reactivate a doctor account
+router.patch('/:id/reactivate', protect, authorize('admin'), async (req, res) => {
+  const session = await mongoose.startSession();
+
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid doctor ID.',
+      });
+    }
+
+    let reactivatedDoctor;
+
+    await session.withTransaction(async () => {
+      const doctor = await Doctor.findById(req.params.id).session(session);
+
+      if (!doctor) {
+        const error = new Error('Doctor not found.');
+        error.statusCode = 404;
+        throw error;
+      }
+
+      if (doctor.isActive !== false) {
+        const error = new Error('Doctor is already active.');
+        error.statusCode = 400;
+        throw error;
+      }
+
+      const user = await User.findById(doctor.userId).session(session);
+
+      if (!user) {
+        throw new Error('Linked user account not found.');
+      }
+
+      doctor.isActive = true;
+      doctor.availabilityStatus = 'Unavailable';
+
+      user.isActive = true;
+
+      await doctor.save({ session });
+      await user.save({ session });
+
+      reactivatedDoctor = doctor;
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: 'Doctor reactivated successfully.',
+      data: {
+        doctorId: reactivatedDoctor._id,
+        isActive: reactivatedDoctor.isActive,
+        availabilityStatus: reactivatedDoctor.availabilityStatus,
+      },
+    });
+  } catch (error) {
+    return res.status(error.statusCode || 500).json({
+      success: false,
+      message: error.message || 'Unable to reactivate doctor.',
+    });
+  } finally {
+    await session.endSession();
+  }
+});
+
+module.exports = router;
