@@ -27,6 +27,7 @@ const emptyForm = {
   consultationFee: '',
   bio: '',
   profileImage: '',
+  availabilityStatus: 'Available',
 };
 
 function DoctorManagement() {
@@ -116,6 +117,7 @@ function DoctorManagement() {
       consultationFee: String(doctor.consultationFee ?? ''),
       bio: doctor.bio || '',
       profileImage: doctor.profileImage || '',
+      availabilityStatus: doctor.availabilityStatus || 'Available',
     });
 
     setMessage('');
@@ -489,6 +491,19 @@ function DoctorManagement() {
                 </option>
               ))}
             </select>
+            <select
+  value={formData.availabilityStatus}
+  onChange={(event) =>
+    setFormData({
+      ...formData,
+      availabilityStatus: event.target.value,
+    })
+  }
+  className={inputClass}
+>
+  <option value="Available">Available</option>
+  <option value="Unavailable">Unavailable</option>
+</select>
 
             <input
               type="number"

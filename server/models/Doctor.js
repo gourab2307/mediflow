@@ -58,6 +58,11 @@ const doctorSchema = new mongoose.Schema(
       default: 'Available',
     },
     
+    bookingLock: {
+      type: Number,
+      default: 0,
+    },
+    
     isActive: {
       type: Boolean,
       default: true,

@@ -9,6 +9,9 @@ function AuthPage() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [age, setAge] = useState('');
+  const [gender, setGender] = useState('');
+  const [phone, setPhone] = useState('');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
@@ -27,7 +30,14 @@ function AuthPage() {
 
       const body = isLogin
         ? { email, password }
-        : { name, email, password };
+        : { 
+          name,
+          email,
+          password,
+          age: Number(age),
+          gender,
+          phone, 
+         };
 
       const response = await fetch(
         `http://localhost:5001/api/auth/${endpoint}`,
@@ -121,6 +131,60 @@ function AuthPage() {
               />
             </div>
           )}
+          {!isLogin && (
+  <>
+    <div>
+      <label htmlFor="age" className="mb-1 block text-sm font-medium">
+        Age
+      </label>
+      <input
+        id="age"
+        type="number"
+        min="0"
+        max="120"
+        required
+        value={age}
+        onChange={(event) => setAge(event.target.value)}
+        className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        placeholder="Enter your age"
+      />
+    </div>
+
+    <div>
+      <label htmlFor="gender" className="mb-1 block text-sm font-medium">
+        Gender
+      </label>
+      <select
+        id="gender"
+        required
+        value={gender}
+        onChange={(event) => setGender(event.target.value)}
+        className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+      >
+        <option value="">Select gender</option>
+        <option value="Male">Male</option>
+        <option value="Female">Female</option>
+        <option value="Other">Other</option>
+      </select>
+    </div>
+
+    <div>
+      <label htmlFor="phone" className="mb-1 block text-sm font-medium">
+        Phone number
+      </label>
+      <input
+        id="phone"
+        type="tel"
+        autoComplete="tel"
+        required
+        value={phone}
+        onChange={(event) => setPhone(event.target.value)}
+        className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
+        placeholder="Enter your phone number"
+      />
+    </div>
+  </>
+)}
 
           <div>
             <label htmlFor="email" className="mb-1 block text-sm font-medium">

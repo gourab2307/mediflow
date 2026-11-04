@@ -8,6 +8,7 @@ const Patient = require('./models/Patient');
 const authRoutes = require('./routes/auth');
 const departmentRoutes = require('./routes/departments');
 const doctorRoutes = require('./routes/doctors');
+const appointmentRoutes = require('./routes/appointments');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
@@ -18,6 +19,7 @@ app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/doctors', doctorRoutes);
+app.use('/api/appointments', appointmentRoutes);
 // Test route
 app.get('/', (req, res) => {
   res.send('MediFlow backend is running!');

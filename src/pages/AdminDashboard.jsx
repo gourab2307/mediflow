@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import PatientManagement from '../components/PatientManagement.jsx';
 import DoctorManagement from '../components/DoctorManagement.jsx';
 import DepartmentManagement from '../components/DepartmentManagement.jsx';
+import AppointmentManagement from '../components/AppointmentManagement.jsx';
 import {
   Activity,
   LayoutDashboard,
@@ -446,6 +447,8 @@ function AdminDashboard() {
   <DoctorManagement />
 ) : activePage === 'Departments' ? (
   <DepartmentManagement />
+) : activePage === 'Appointments' ? (
+  <AppointmentManagement />  
 ) : (  
 
             <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE8E8] bg-white p-8 text-center dark:border-slate-700 dark:bg-[#111C30]">
