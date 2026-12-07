@@ -5,12 +5,13 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Patient = require('../models/Patient');
 const mongoose = require('mongoose');
+const { getPatientTokenVersion } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 // Register a patient account
 router.post('/register', async (req, res) => {
-  const session = await mongoose.startSession();
+  let session;
 
   try {
     const { name, email, password, age, gender, phone } = req.body;
@@ -75,6 +76,7 @@ router.post('/register', async (req, res) => {
     let createdUser;
     let createdPatient;
 
+    session = await mongoose.startSession();
     await session.withTransaction(async () => {
       [createdUser] = await User.create(
         [
@@ -122,21 +124,25 @@ router.post('/register', async (req, res) => {
       },
     });
   } catch (error) {
-    if (error.code === 11000) {
+    if (error?.code === 11000) {
       return res.status(409).json({
         success: false,
         message: 'An account with this email or patient profile already exists.',
       });
     }
 
-    console.error('Registration error:', error.message);
+    console.error('Registration error.');
 
     return res.status(500).json({
       success: false,
       message: 'Unable to register account.',
     });
   } finally {
-    await session.endSession();
+    try {
+      await session?.endSession();
+    } catch {
+      console.error('Registration session cleanup failed.');
+    }
   }
 });
 
@@ -162,18 +168,21 @@ router.post('/login', async (req, res) => {
     }).select('+password');
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
-  return res.status(401).json({
-    success: false,
-    message: 'Invalid email or password.',
-  });
-}
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid email or password.',
+      });
+    }
 
-if (user.isActive === false) {
-  return res.status(403).json({
-    success: false,
-    message: 'This account has been deactivated. Please contact the hospital administrator.',
-  });
-}
+    if (
+      user.isActive === false ||
+      (user.role === 'patient' && user.patientArchiveSuspended === true)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'This account has been deactivated. Please contact the hospital administrator.',
+      });
+    }
 
     if (!process.env.JWT_SECRET) {
       console.error('JWT_SECRET is not configured.');
@@ -184,11 +193,19 @@ if (user.isActive === false) {
       });
     }
 
-    const token = jwt.sign(
-      { sub: user._id.toString(), role: user.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '1h' }
-    );
+    const payload = { sub: user._id.toString(), role: user.role };
+
+    if (user.role === 'patient') {
+      const patientTokenVersion = getPatientTokenVersion(user);
+
+      if (patientTokenVersion === undefined) {
+        throw new Error('Invalid patient token version.');
+      }
+
+      payload.patientTokenVersion = patientTokenVersion;
+    }
+
+    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
 
     return res.status(200).json({
       success: true,
@@ -203,8 +220,8 @@ if (user.isActive === false) {
         },
       },
     });
-  } catch (error) {
-    console.error('Login error:', error.message);
+  } catch {
+    console.error('Login error.');
 
     return res.status(500).json({
       success: false,

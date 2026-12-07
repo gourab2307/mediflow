@@ -13,7 +13,7 @@ function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={`Switch to ${isDark ? 'light' : 'dark'} mode`}
       title={`Switch to ${isDark ? 'light' : 'dark'} mode`}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] text-[var(--color-text)] shadow-sm transition-colors duration-200 hover:bg-[var(--color-surface-muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-primary)]"
+      className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl border border-mf-border bg-mf-surface text-mf-accent transition-colors duration-200 hover:border-mf-accent-line hover:bg-mf-accent-soft focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-mf-accent"
     >
       {isDark ? (
         <Sun size={20} aria-hidden="true" />

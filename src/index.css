@@ -1,6 +1,39 @@
 
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme inline {
+  --color-mf-page: var(--color-bg);
+  --color-mf-surface: var(--color-surface);
+  --color-mf-soft: var(--color-surface-muted);
+  --color-mf-text: var(--color-text);
+  --color-mf-muted: var(--color-text-muted-strong);
+  --color-mf-secondary: var(--color-text-muted);
+  --color-mf-border: var(--color-border);
+  --color-mf-accent: var(--color-accent);
+  --color-mf-accent-hover: var(--color-primary-hover);
+  --color-mf-accent-soft: var(--color-accent-soft);
+  --color-mf-accent-line: var(--color-accent-line);
+  --color-mf-on-accent: var(--color-on-primary);
+  --color-mf-danger: var(--color-danger);
+  --color-mf-danger-soft: var(--color-danger-soft);
+  --color-mf-danger-soft-hover: var(--color-danger-soft-hover);
+  --color-mf-danger-action: var(--color-danger-action);
+  --color-mf-danger-action-hover: var(--color-danger-action-hover);
+  --color-mf-success: var(--color-success);
+  --color-mf-success-soft: var(--color-success-soft);
+  --color-mf-success-soft-hover: var(--color-success-soft-hover);
+  --color-mf-warn: var(--color-warning);
+  --color-mf-warn-soft: var(--color-warning-soft);
+  --color-mf-info: var(--color-info);
+  --color-mf-info-soft: var(--color-info-soft);
+  --color-mf-violet: var(--color-violet);
+  --color-mf-violet-soft: var(--color-violet-soft);
+  --color-mf-skeleton: var(--color-skeleton);
+  --color-mf-overlay: var(--color-overlay);
+}
+
 /* ========================================
    MediFlow — Global Design System
 ======================================== */
@@ -15,17 +48,35 @@
 
   /* Light theme */
   color-scheme: light;
-  --color-bg: #f7f9fc;
+  --color-bg: #f0f7f7;
   --color-surface: #ffffff;
-  --color-surface-muted: #f1f5f9;
-  --color-text: #172b4d;
+  --color-surface-muted: #f0f7f7;
+  --color-text: #102a43;
   --color-text-muted: #64748b;
-  --color-border: #e2e8f0;
-  --color-primary: #2563eb;
-  --color-primary-hover: #1d4ed8;
-  --color-accent: #0d9488;
-  --color-danger: #dc2626;
-  --color-success: #15803d;
+  --color-text-muted-strong: #5c6d81;
+  --color-border: #dce7e7;
+  --color-primary: #0f766e;
+  --color-primary-hover: #115e59;
+  --color-on-primary: #ffffff;
+  --color-accent: var(--color-primary);
+  --color-accent-soft: #ddf4ee;
+  --color-accent-line: #8fe3d5;
+  --color-danger: #9f1239;
+  --color-danger-soft: #fff1f2;
+  --color-danger-soft-hover: #ffe4e8;
+  --color-danger-action: #9f1239;
+  --color-danger-action-hover: #881337;
+  --color-success: #166534;
+  --color-success-soft: #eaf8ef;
+  --color-success-soft-hover: #d6f1e1;
+  --color-warning: #8c4310;
+  --color-warning-soft: #fff4e6;
+  --color-info: #1e40af;
+  --color-info-soft: #eaf1ff;
+  --color-violet: #62358c;
+  --color-violet-soft: #f2ebfb;
+  --color-skeleton: #e3eeee;
+  --color-overlay: rgb(7 23 40 / 60%);
 
   /* Layout */
   --radius-sm: 8px;
@@ -49,17 +100,31 @@
 /* Dark theme */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0b1120;
-  --color-surface: #111b2e;
-  --color-surface-muted: #18243a;
-  --color-text: #e5edf8;
-  --color-text-muted: #a3b3c9;
-  --color-border: #293750;
-  --color-primary: #60a5fa;
-  --color-primary-hover: #93c5fd;
-  --color-accent: #2dd4bf;
-  --color-danger: #f87171;
-  --color-success: #4ade80;
+  --color-bg: #0b1220;
+  --color-surface: #111c30;
+  --color-surface-muted: #172d47;
+  --color-text: #e2e8f0;
+  --color-text-muted: #a9bcd2;
+  --color-text-muted-strong: #a9bcd2;
+  --color-border: #2b415b;
+  --color-primary: #20cdbb;
+  --color-primary-hover: #8fe3d5;
+  --color-on-primary: #0b1220;
+  --color-accent-soft: #143d41;
+  --color-accent-line: #20cdbb;
+  --color-danger: #fda4b9;
+  --color-danger-soft: #3e2334;
+  --color-danger-soft-hover: #502b3d;
+  --color-success: #8ce1af;
+  --color-success-soft: #16392f;
+  --color-success-soft-hover: #1d493b;
+  --color-warning: #fbc78d;
+  --color-warning-soft: #392b26;
+  --color-info: #a8c8ff;
+  --color-info-soft: #203759;
+  --color-violet: #d4bbfb;
+  --color-violet-soft: #342949;
+  --color-skeleton: #243a53;
 
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 18%);
   --shadow-md: 0 8px 24px rgb(0 0 0 / 22%);
@@ -87,13 +152,6 @@ body {
     color var(--transition-normal);
 }
 
-button,
-input,
-textarea,
-select {
-  font: inherit;
-}
-
 button {
   cursor: pointer;
 }
@@ -103,19 +161,14 @@ button:disabled {
   opacity: 0.6;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
 img {
   display: block;
   max-width: 100%;
 }
 
 ::selection {
-  color: #ffffff;
-  background: #2563eb;
+  color: var(--color-on-primary);
+  background: var(--color-primary);
 }
 
 /* Accessible keyboard focus */
@@ -145,6 +198,24 @@ img {
     box-shadow var(--transition-fast);
 }
 
+@layer base {
+  button, input, textarea, select {
+    font: inherit;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .theme-colors,
+  .theme-colors :where(aside, header, main, footer, section, div, a, button, input, textarea, select, thead, tr, td, span, p, svg) {
+    transition-property: color, background-color, border-color, fill, stroke, box-shadow;
+    transition-duration: 180ms;
+    transition-timing-function: ease;
+  }
+}
+
 /* Respect reduced-motion preferences */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -156,13 +227,3 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
-
-/* Mobile navigation theme contrast */
-:root[data-theme="dark"] [data-theme-aware="menu"] a:not(.mobile-primary-action) {
-  color: var(--color-text);
-}
-
-:root[data-theme="dark"] [data-theme-aware="menu"] a:not(.mobile-primary-action):hover {
-  background: var(--color-surface-muted);
-}
-

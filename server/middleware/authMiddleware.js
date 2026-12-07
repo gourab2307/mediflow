@@ -2,6 +2,21 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
+function getPatientTokenVersion(user) {
+  const { patientTokenVersion = 0 } = user;
+
+  // Mongoose can leave a malformed stored value unset and record a cast error.
+  if (
+    user.errors?.patientTokenVersion ||
+    !Number.isSafeInteger(patientTokenVersion) ||
+    patientTokenVersion < 0
+  ) {
+    return undefined;
+  }
+
+  return patientTokenVersion;
+}
+
 // Verify JWT and authenticate the user
 async function protect(req, res, next) {
   try {
@@ -21,23 +36,38 @@ async function protect(req, res, next) {
     const user = await User.findById(decoded.sub);
 
     if (!user) {
-  return res.status(401).json({
-    success: false,
-    message: 'User account not found.',
-  });
-}
+      return res.status(401).json({
+        success: false,
+        message: 'User account not found.',
+      });
+    }
 
-if (user.isActive === false) {
-  return res.status(403).json({
-    success: false,
-    message: 'Your account has been deactivated. Please contact the hospital administrator.',
-  });
-}
+    if (
+      user.isActive === false ||
+      (user.role === 'patient' && user.patientArchiveSuspended === true)
+    ) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been deactivated. Please contact the hospital administrator.',
+      });
+    }
+
+    if (user.role === 'patient') {
+      const currentVersion = getPatientTokenVersion(user);
+      const { patientTokenVersion: tokenVersion = 0 } = decoded;
+
+      if (currentVersion === undefined || tokenVersion !== currentVersion) {
+        return res.status(401).json({
+          success: false,
+          message: 'Invalid or expired authentication token.',
+        });
+      }
+    }
 
     req.user = user;
 
     next();
-  } catch (error) {
+  } catch {
     return res.status(401).json({
       success: false,
       message: 'Invalid or expired authentication token.',
@@ -59,4 +89,4 @@ function authorize(...roles) {
   };
 }
 
-module.exports = { protect, authorize };
+module.exports = { protect, authorize, getPatientTokenVersion };

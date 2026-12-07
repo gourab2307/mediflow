@@ -82,7 +82,7 @@ function AuthPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-10 text-[var(--color-text)]">
+    <main className="theme-colors flex min-h-screen items-center justify-center bg-[var(--color-bg)] px-4 py-10 text-[var(--color-text)]">
       <section className="w-full max-w-md rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-lg sm:p-8">
         <Link
           to="/"
@@ -95,20 +95,20 @@ function AuthPage() {
           {isLogin ? 'Welcome back' : 'Create your account'}
         </h1>
 
-        <p className="mt-2 text-sm text-[var(--color-text-muted)]">
+        <p className="mt-2 text-sm text-mf-muted">
           {isLogin
             ? 'Log in to continue to MediFlow.'
             : 'Register as a patient to get started.'}
         </p>
 
         {error && (
-          <p role="alert" className="mt-4 rounded-lg bg-red-100 p-3 text-sm text-red-700">
+          <p role="alert" className="mt-4 rounded-lg bg-mf-danger-soft p-3 text-sm text-mf-danger">
             {error}
           </p>
         )}
 
         {message && (
-          <p role="status" className="mt-4 rounded-lg bg-green-100 p-3 text-sm text-green-700">
+          <p role="status" className="mt-4 rounded-lg bg-mf-success-soft p-3 text-sm text-mf-success">
             {message}
           </p>
         )}
@@ -222,7 +222,7 @@ function AuthPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-lg bg-[var(--color-primary)] px-4 py-3 font-semibold text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg bg-mf-accent px-4 py-3 font-semibold text-mf-on-accent transition-colors hover:bg-mf-accent-hover disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading
               ? 'Please wait...'
@@ -232,7 +232,7 @@ function AuthPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-[var(--color-text-muted)]">
+        <p className="mt-6 text-center text-sm text-mf-muted">
           {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
           <button
             type="button"

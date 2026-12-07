@@ -5,6 +5,9 @@ const express = require('express');
 const cors = require('cors');
 const mongoose = require('mongoose');
 const Patient = require('./models/Patient');
+const User = require('./models/User');
+const Appointment = require('./models/Appointment');
+const PatientLifecycleEvent = require('./models/PatientLifecycleEvent');
 const authRoutes = require('./routes/auth');
 const departmentRoutes = require('./routes/departments');
 const doctorRoutes = require('./routes/doctors');
@@ -34,16 +37,79 @@ app.get('/api/health', (req, res) => {
 });
 
 
+const editablePatientFields = ['name', 'age', 'gender', 'phone'];
+
+class PatientRequestError extends Error {
+  constructor(status, message, blockerCount) {
+    super(message);
+    this.status = status;
+    this.blockerCount = blockerCount;
+  }
+}
+
+function sendPatientError(res, error) {
+  if (error instanceof PatientRequestError) {
+    return res.status(error.status).json({
+      success: false,
+      message: error.message,
+      blockerCount: error.blockerCount,
+    });
+  }
+
+  if (error instanceof mongoose.Error.ValidationError) {
+    return res.status(400).json({
+      success: false,
+      message: 'Invalid patient data.',
+    });
+  }
+
+  return res.status(500).json({
+    success: false,
+    message: 'Unable to complete the patient request.',
+  });
+}
+
+function validatePatientId(id) {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    throw new PatientRequestError(400, 'Invalid patient ID.');
+  }
+}
+
+function validatePatientBody(body, creating = false) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new PatientRequestError(400, 'Provide a JSON object with patient details.');
+  }
+
+  const fields = Object.keys(body);
+  if (fields.some((field) => !editablePatientFields.includes(field))) {
+    throw new PatientRequestError(400, 'Only name, age, gender and phone can be set.');
+  }
+  if (fields.length === 0 || (creating && fields.length !== editablePatientFields.length)) {
+    throw new PatientRequestError(400, creating
+      ? 'Name, age, gender and phone are required.'
+      : 'Provide at least one patient field to update.');
+  }
+
+  for (const field of fields) {
+    const value = body[field];
+    const valid = field === 'age'
+      ? Number.isFinite(value) && value >= 0
+      : typeof value === 'string' && value.trim().length > 0;
+    if (!valid) {
+      throw new PatientRequestError(400, 'Invalid patient ' + field + '.');
+    }
+  }
+
+  if (Object.hasOwn(body, 'gender') && !['Male', 'Female', 'Other'].includes(body.gender)) {
+    throw new PatientRequestError(400, 'Please select a valid gender.');
+  }
+
+  return body;
+}
+
 app.post('/api/patients', protect, authorize('admin'), async (req, res) => {
   try {
-    const { name, age, gender, phone } = req.body;
-
-    const patient = await Patient.create({
-      name,
-      age,
-      gender,
-      phone,
-    });
+    const patient = await Patient.create(validatePatientBody(req.body, true));
 
     res.status(201).json({
       success: true,
@@ -51,17 +117,27 @@ app.post('/api/patients', protect, authorize('admin'), async (req, res) => {
       data: patient,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    return sendPatientError(res, error);
   }
 });
 
- // Get all patients
 app.get('/api/patients', protect, authorize('admin', 'doctor'), async (req, res) => {
   try {
-    const patients = await Patient.find();
+    const { status = 'active', ...otherParams } = req.query;
+    if (Object.keys(otherParams).length || !['active', 'archived', 'all'].includes(status)) {
+      throw new PatientRequestError(400, 'Use status=active, status=archived or status=all.');
+    }
+    if (status !== 'active' && req.user.role !== 'admin') {
+      throw new PatientRequestError(403, 'Only administrators can view archived patients.');
+    }
+
+    // Legacy patients without isArchived are active.
+    const filters = {
+      active: { isArchived: { $ne: true } },
+      archived: { isArchived: true },
+      all: {},
+    };
+    const patients = await Patient.find(filters[status]);
 
     res.status(200).json({
       success: true,
@@ -69,31 +145,21 @@ app.get('/api/patients', protect, authorize('admin', 'doctor'), async (req, res)
       data: patients,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendPatientError(res, error);
   }
 });
 
-
- // Update a patient by ID
 app.put('/api/patients/:id', protect, authorize('admin'), async (req, res) => {
   try {
+    validatePatientId(req.params.id);
     const patient = await Patient.findByIdAndUpdate(
       req.params.id,
-      req.body,
-      {
-        new: true,
-        runValidators: true,
-      }
+      { $set: validatePatientBody(req.body) },
+      { new: true, runValidators: true }
     );
 
     if (!patient) {
-      return res.status(404).json({
-        success: false,
-        message: 'Patient not found',
-      });
+      throw new PatientRequestError(404, 'Patient not found');
     }
 
     res.status(200).json({
@@ -102,38 +168,118 @@ app.put('/api/patients/:id', protect, authorize('admin'), async (req, res) => {
       data: patient,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    return sendPatientError(res, error);
   }
 });
 
- // Delete a patient by ID
-app.delete('/api/patients/:id', protect, authorize('admin'), async (req, res) => {
+function readLifecycleReason(body = {}) {
+  if (
+    !body || typeof body !== 'object' || Array.isArray(body) ||
+    Object.keys(body).some((field) => field !== 'reason')
+  ) {
+    throw new PatientRequestError(400, 'Provide a JSON object with an optional reason.');
+  }
+  if (body.reason !== undefined && (typeof body.reason !== 'string' || body.reason.length > 500)) {
+    throw new PatientRequestError(400, 'Reason must be text of at most 500 characters.');
+  }
+  return body.reason?.trim() || undefined;
+}
+
+function validatePatientCounter(value = 0, name, incrementing) {
+  const limit = incrementing ? Number.MAX_SAFE_INTEGER - 1 : Number.MAX_SAFE_INTEGER;
+  if (!Number.isSafeInteger(value) || value < 0 || value > limit) {
+    throw new PatientRequestError(409, 'Patient ' + name + ' is invalid or has reached its limit.');
+  }
+}
+
+async function findLinkedPatientUser(userId, session) {
+  if (userId == null) return null;
+
+  if (!mongoose.isObjectIdOrHexString(userId)) {
+    throw new PatientRequestError(409, 'The linked user ID is invalid.');
+  }
+  const user = await User.findById(userId).select('role patientTokenVersion').session(session).lean();
+  if (!user || user.role !== 'patient') {
+    throw new PatientRequestError(409, 'The linked user account is missing or is not a patient account.');
+  }
+  return user;
+}
+
+async function changePatientArchiveState(req, res, archive) {
   try {
-    const patient = await Patient.findByIdAndDelete(
-      req.params.id
-    );
+    const { id } = req.params;
+    validatePatientId(id);
+    const reason = readLifecycleReason(req.body);
 
-    if (!patient) {
-      return res.status(404).json({
-        success: false,
-        message: 'Patient not found',
+    const patient = await mongoose.connection.transaction(async (session) => {
+      const current = await Patient.findById(id).session(session).lean();
+      if (!current) {
+        throw new PatientRequestError(404, 'Patient not found');
+      }
+
+      const linkedUser = await findLinkedPatientUser(current.userId, session);
+      const changing = (current.isArchived === true) !== archive;
+      if (linkedUser) {
+        validatePatientCounter(linkedUser.patientTokenVersion, 'token version', changing && archive);
+      }
+      if (!changing) return current;
+
+      validatePatientCounter(current.bookingVersion, 'booking version', true);
+      await Patient.updateOne({ _id: id }, { $inc: { bookingVersion: 1 } }, { session });
+
+      if (archive) {
+        const blockerCount = await Appointment.countDocuments({
+          patient: id,
+          status: { $in: ['Pending', 'Confirmed'] },
+        }).session(session);
+        if (blockerCount > 0) {
+          throw new PatientRequestError(
+            409, 'Resolve pending or confirmed appointments before archiving this patient.', blockerCount
+          );
+        }
+      }
+
+      const update = archive
+        ? { $set: { isArchived: true, archivedAt: new Date(), archivedBy: req.user._id } }
+        : { $set: { isArchived: false }, $unset: { archivedAt: 1, archivedBy: 1 } };
+      const updated = await Patient.findByIdAndUpdate(id, update, {
+        new: true,
+        runValidators: true,
+        session,
       });
-    }
 
-    res.status(200).json({
+      if (linkedUser) {
+        const userUpdate = { $set: { patientArchiveSuspended: archive } };
+        if (archive) userUpdate.$inc = { patientTokenVersion: 1 };
+        await User.updateOne({ _id: linkedUser._id, role: 'patient' }, userUpdate, { session });
+      }
+
+      await PatientLifecycleEvent.create([{
+        patient: updated._id,
+        actedBy: req.user._id,
+        action: archive ? 'Archive' : 'Reactivate',
+        reason,
+      }], { session });
+
+      return updated;
+    }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+
+    return res.status(200).json({
       success: true,
-      message: 'Patient deleted successfully',
+      message: archive ? 'Patient archived successfully' : 'Patient reactivated successfully',
       data: patient,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    return sendPatientError(res, error);
   }
+}
+
+app.delete('/api/patients/:id', protect, authorize('admin'), (req, res) => {
+  return changePatientArchiveState(req, res, true);
+});
+
+app.patch('/api/patients/:id/reactivate', protect, authorize('admin'), (req, res) => {
+  return changePatientArchiveState(req, res, false);
 });
 
 

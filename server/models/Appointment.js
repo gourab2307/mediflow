@@ -103,4 +103,6 @@ appointmentSchema.index({
   startTime: 1,
 });
 
+appointmentSchema.index({ patient: 1, status: 1 });
+
 module.exports = mongoose.model('Appointment', appointmentSchema);

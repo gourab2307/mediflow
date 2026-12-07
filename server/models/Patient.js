@@ -31,6 +31,29 @@ const patientSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    isArchived: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    archivedAt: {
+      type: Date,
+    },
+    archivedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+    bookingVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      cast: false,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: 'Booking version must be a safe integer.',
+      },
+    },
   },
   {
     timestamps: true,

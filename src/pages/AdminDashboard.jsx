@@ -1,6 +1,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import ThemeToggle from '../components/ThemeToggle.jsx';
 import PatientManagement from '../components/PatientManagement.jsx';
 import DoctorManagement from '../components/DoctorManagement.jsx';
 import DepartmentManagement from '../components/DepartmentManagement.jsx';
@@ -35,7 +36,7 @@ function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
   const [activePage, setActivePage] = useState('Overview');
 
   const navigation = [
@@ -108,25 +109,25 @@ function AdminDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F0F7F7] text-[#102A43] dark:bg-[#0B1220] dark:text-slate-100">
+    <div className="theme-colors min-h-screen bg-mf-page text-mf-text">
 
       {/* Sidebar */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-[#DCE8E8] bg-white transition-all duration-300 dark:border-slate-800 dark:bg-[#111C30] ${
+        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-mf-border bg-mf-surface transition-[width,background-color,border-color,color] duration-200 ${
           sidebarOpen ? 'w-64' : 'w-20'
         }`}
       >
 
         {/* Logo */}
-        <div className="flex h-20 items-center justify-between border-b border-[#E5EEEE] px-5 dark:border-slate-800">
+        <div className="flex h-20 items-center justify-between border-b border-mf-border px-5">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0F766E] text-white">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mf-accent text-mf-on-accent">
               <Activity size={23} />
             </div>
 
             {sidebarOpen && (
               <span className="text-xl font-bold tracking-tight">
-                Medi<span className="text-[#0F766E] dark:text-[#20CDBB]">Flow</span>
+                Medi<span className="text-mf-accent">Flow</span>
               </span>
             )}
           </div>
@@ -134,7 +135,7 @@ function AdminDashboard() {
           {sidebarOpen && (
             <button
               onClick={() => setSidebarOpen(false)}
-              className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              className="rounded-lg p-2 text-mf-muted hover:bg-mf-soft"
               aria-label="Collapse sidebar"
             >
               <X size={18} />
@@ -146,7 +147,7 @@ function AdminDashboard() {
         {!sidebarOpen && (
           <button
             onClick={() => setSidebarOpen(true)}
-            className="mx-auto mt-4 rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="mx-auto mt-4 rounded-lg p-2 text-mf-muted hover:bg-mf-soft"
             aria-label="Expand sidebar"
           >
             <Menu size={21} />
@@ -158,7 +159,7 @@ function AdminDashboard() {
           {navigation.map((group) => (
             <div key={group.title}>
               {sidebarOpen && (
-                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.15em] text-slate-400">
+                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.15em] text-mf-muted">
                   {group.title}
                 </p>
               )}
@@ -173,10 +174,12 @@ function AdminDashboard() {
                       key={item.name}
                       onClick={() => setActivePage(item.name)}
                       title={!sidebarOpen ? item.name : undefined}
+                      aria-label={item.name}
+                      aria-current={active ? 'page' : undefined}
                       className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
                         active
-                          ? 'bg-[#E7F5F2] text-[#0F766E] dark:bg-[#163B3B] dark:text-[#8FE3D5]'
-                          : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
+                          ? 'bg-mf-accent-soft text-mf-accent'
+                          : 'text-mf-muted hover:bg-mf-soft'
                       }`}
                     >
                       <Icon size={20} className="shrink-0" />
@@ -190,9 +193,9 @@ function AdminDashboard() {
         </nav>
 
         {/* Admin profile */}
-        <div className="border-t border-[#E5EEEE] p-4 dark:border-slate-800">
+        <footer className="border-t border-mf-border p-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D9F2ED] font-bold text-[#0F766E] dark:bg-[#164744] dark:text-[#8FE3D5]">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mf-accent-soft font-bold text-mf-accent">
               {user?.name?.charAt(0)?.toUpperCase() || 'A'}
             </div>
 
@@ -201,7 +204,7 @@ function AdminDashboard() {
                 <p className="truncate text-sm font-semibold">
                   {user?.name || 'Administrator'}
                 </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
+                <p className="text-xs text-mf-secondary">
                   Administrator
                 </p>
               </div>
@@ -211,66 +214,68 @@ function AdminDashboard() {
               <button
                 onClick={handleLogout}
                 title="Logout"
-                className="rounded-lg p-2 text-slate-500 hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950"
+                className="rounded-lg p-2 text-mf-muted hover:bg-mf-danger-soft hover:text-mf-danger"
               >
                 <LogOut size={18} />
               </button>
             )}
           </div>
-        </div>
+        </footer>
       </aside>
 
       {/* Main area */}
       <div
-        className={`min-h-screen transition-all duration-300 ${
-          sidebarOpen ? 'ml-64' : 'ml-20'
+        className={`@container min-h-screen min-w-0 transition-[margin] duration-200 ${
+          sidebarOpen ? 'ml-20 md:ml-64' : 'ml-20'
         }`}
       >
 
         {/* Topbar */}
-        <header className="sticky top-0 z-30 flex h-20 items-center justify-between border-b border-[#DCE8E8] bg-white/90 px-5 backdrop-blur-xl dark:border-slate-800 dark:bg-[#111C30]/90 sm:px-8">
+        <header className="sticky top-0 z-30 flex h-20 items-center justify-between gap-2 border-b border-mf-border bg-mf-surface px-3 sm:px-6 lg:px-8">
 
-          <div className="flex items-center gap-4">
+          <div className="flex min-w-0 items-center gap-2 @lg:gap-4">
             {!sidebarOpen && (
               <button
                 onClick={() => setSidebarOpen(true)}
-                className="rounded-lg p-2 hover:bg-slate-100 dark:hover:bg-slate-800"
+                className="rounded-lg p-2 hover:bg-mf-soft"
                 aria-label="Open sidebar"
               >
                 <Menu size={21} />
               </button>
             )}
 
-            <div>
-              <h1 className="text-lg font-bold sm:text-xl">
+            <div className="min-w-0">
+              <h1 className="text-base font-bold [overflow-wrap:anywhere] @lg:text-xl">
                 {activePage}
               </h1>
-              <p className="hidden text-xs text-slate-500 dark:text-slate-400 sm:block">
+              <p className="hidden text-xs text-mf-muted sm:block">
                 MediFlow / {activePage}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <button className="hidden items-center gap-2 rounded-xl border border-[#DCE8E8] px-4 py-2.5 text-sm text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800 sm:flex">
+          <div className="flex shrink-0 items-center gap-2 @lg:gap-3">
+            <button className="hidden items-center gap-2 rounded-xl border border-mf-border px-4 py-2.5 text-sm text-mf-muted hover:bg-mf-soft @xl:flex">
               <Search size={17} />
               Search
-              <span className="rounded bg-slate-100 px-1.5 py-0.5 text-xs dark:bg-slate-800">
+              <span className="rounded bg-mf-soft px-1.5 py-0.5 text-xs">
                 ⌘ K
               </span>
             </button>
 
+            <ThemeToggle />
+
             <button
-              className="relative rounded-xl border border-[#DCE8E8] p-3 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-mf-border text-mf-muted hover:bg-mf-soft hover:text-mf-text"
               aria-label="Notifications"
             >
               <Bell size={19} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-red-500" />
+              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-mf-danger" />
             </button>
 
-            <div className="hidden items-center gap-2 rounded-xl bg-[#E7F5F2] px-3 py-2 dark:bg-[#163B3B] sm:flex">
-              <ShieldCheck size={18} className="text-[#0F766E] dark:text-[#8FE3D5]" />
-              <span className="text-xs font-semibold text-[#0F766E] dark:text-[#8FE3D5]">
+            <div className="hidden items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2 @3xl:flex">
+              <ShieldCheck size={18} className="text-mf-accent" />
+              <span className="text-xs font-semibold text-mf-accent">
                 Admin
               </span>
             </div>
@@ -278,14 +283,14 @@ function AdminDashboard() {
         </header>
 
         {/* Dashboard content */}
-        <main className="mx-auto max-w-[1600px] space-y-8 p-5 sm:p-8">
+        <main className="mx-auto max-w-[1600px] min-w-0 space-y-6 px-4 py-5 @lg:space-y-8 @lg:p-6 @3xl:p-8">
 
           {activePage === 'Overview' ? (
             <>
               {/* Welcome section */}
               <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
                 <div>
-                  <p className="mb-2 text-sm font-semibold text-[#0F766E] dark:text-[#20CDBB]">
+                  <p className="mb-2 text-sm font-semibold text-mf-accent">
                     HOSPITAL OVERVIEW
                   </p>
 
@@ -293,14 +298,14 @@ function AdminDashboard() {
                     Welcome back, {user?.name?.split(' ')[0] || 'Admin'}!
                   </h2>
 
-                  <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                  <p className="mt-2 text-sm text-mf-muted">
                     Here's what's happening across your hospital today.
                   </p>
                 </div>
 
                 <button
                   onClick={() => setActivePage('Patients')}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white shadow-lg shadow-teal-900/10 transition hover:bg-[#115E59] dark:bg-[#0F9488] dark:hover:bg-[#0F766E]"
+                  className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent shadow-lg shadow-teal-900/10 transition hover:bg-mf-accent-hover"
                 >
                   <Plus size={19} />
                   Register patient
@@ -313,19 +318,19 @@ function AdminDashboard() {
                   const Icon = stat.icon;
 
                   const iconColors = {
-                    teal: 'bg-[#D9F2ED] text-[#0F766E] dark:bg-[#164744] dark:text-[#8FE3D5]',
-                    blue: 'bg-blue-100 text-blue-700 dark:bg-blue-950 dark:text-blue-300',
-                    purple: 'bg-purple-100 text-purple-700 dark:bg-purple-950 dark:text-purple-300',
-                    orange: 'bg-orange-100 text-orange-700 dark:bg-orange-950 dark:text-orange-300',
+                    teal: 'bg-mf-accent-soft text-mf-accent',
+                    blue: 'bg-mf-info-soft text-mf-info',
+                    purple: 'bg-mf-violet-soft text-mf-violet',
+                    orange: 'bg-mf-warn-soft text-mf-warn',
                   };
 
                   return (
                     <div
                       key={stat.label}
-                      className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md dark:border-slate-800 dark:bg-[#111C30]"
+                      className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
                     >
                       <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-slate-500 dark:text-slate-400">
+                        <p className="text-sm font-medium text-mf-secondary">
                           {stat.label}
                         </p>
 
@@ -338,7 +343,7 @@ function AdminDashboard() {
                         {stat.value}
                       </h3>
 
-                      <p className="mt-2 text-xs text-slate-400">
+                      <p className="mt-2 text-xs text-mf-muted">
                         {stat.change}
                       </p>
                     </div>
@@ -350,36 +355,36 @@ function AdminDashboard() {
               <section className="grid gap-6 xl:grid-cols-3">
 
                 {/* Recent activity */}
-                <div className="rounded-2xl border border-[#DCE8E8] bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111C30] xl:col-span-2">
+                <div className="rounded-2xl border border-mf-border bg-mf-surface p-6 shadow-sm xl:col-span-2">
                   <div className="mb-6 flex items-center justify-between">
                     <div>
                       <h3 className="font-bold">Recent Activity</h3>
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                      <p className="mt-1 text-xs text-mf-muted">
                         Latest hospital operations
                       </p>
                     </div>
 
-                    <Clock size={19} className="text-slate-400" />
+                    <Clock size={19} className="text-mf-muted" />
                   </div>
 
-                  <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-[#DCE8E8] p-6 text-center dark:border-slate-700">
-                    <div className="mb-3 rounded-full bg-[#E7F5F2] p-4 dark:bg-[#163B3B]">
-                      <Activity size={25} className="text-[#0F766E] dark:text-[#8FE3D5]" />
+                  <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-mf-border p-6 text-center">
+                    <div className="mb-3 rounded-full bg-mf-accent-soft p-4">
+                      <Activity size={25} className="text-mf-accent" />
                     </div>
 
                     <p className="font-semibold">Activity feed coming soon</p>
 
-                    <p className="mt-2 max-w-sm text-sm text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 max-w-sm text-sm text-mf-muted">
                       Patient registrations, appointments and hospital activities will appear here.
                     </p>
                   </div>
                 </div>
 
                 {/* Quick actions */}
-                <div className="rounded-2xl border border-[#DCE8E8] bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-[#111C30]">
+                <div className="rounded-2xl border border-mf-border bg-mf-surface p-6 shadow-sm">
                   <h3 className="font-bold">Quick Actions</h3>
 
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <p className="mt-1 text-xs text-mf-muted">
                     Frequently used operations
                   </p>
 
@@ -396,14 +401,14 @@ function AdminDashboard() {
                         <button
                           key={action.name}
                           onClick={() => setActivePage(action.target)}
-                          className="flex w-full items-center justify-between rounded-xl border border-[#E5EEEE] p-3 text-left transition hover:border-[#0F766E] hover:bg-[#F0F7F7] dark:border-slate-700 dark:hover:border-[#20CDBB] dark:hover:bg-slate-800"
+                          className="flex w-full items-center justify-between rounded-xl border border-mf-border p-3 text-left transition hover:border-mf-accent hover:bg-mf-soft"
                         >
                           <span className="flex items-center gap-3 text-sm font-medium">
-                            <Icon size={19} className="text-[#0F766E] dark:text-[#20CDBB]" />
+                            <Icon size={19} className="text-mf-accent" />
                             {action.name}
                           </span>
 
-                          <ChevronRight size={17} className="text-slate-400" />
+                          <ChevronRight size={17} className="text-mf-muted" />
                         </button>
                       );
                     })}
@@ -412,10 +417,10 @@ function AdminDashboard() {
               </section>
 
               {/* Bottom section */}
-              <section className="rounded-2xl bg-[#102A43] p-6 text-white dark:bg-[#172D47] sm:p-8">
+              <section className="rounded-2xl border border-mf-border bg-mf-soft p-6 text-mf-text sm:p-8">
                 <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
                   <div>
-                    <div className="mb-3 flex items-center gap-2 text-[#8FE3D5]">
+                    <div className="mb-3 flex items-center gap-2 text-mf-accent">
                       <ShieldCheck size={19} />
                       <span className="text-xs font-semibold tracking-wider">
                         MEDIFLOW ADMINISTRATION
@@ -426,14 +431,14 @@ function AdminDashboard() {
                       Your hospital, one connected platform.
                     </h3>
 
-                    <p className="mt-2 text-sm text-slate-300">
+                    <p className="mt-2 text-sm text-mf-muted">
                       Manage patients, doctors and operations from one place.
                     </p>
                   </div>
 
                   <button
                     onClick={() => setActivePage('Patients')}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-[#8FE3D5] px-5 py-3 text-sm font-semibold text-[#102A43] transition hover:bg-white"
+                    className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
                   >
                     Manage patients
                     <ArrowUpRight size={18} />
@@ -451,20 +456,20 @@ function AdminDashboard() {
   <AppointmentManagement />  
 ) : (  
 
-            <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-[#DCE8E8] bg-white p-8 text-center dark:border-slate-700 dark:bg-[#111C30]">
-              <div className="mb-4 rounded-2xl bg-[#E7F5F2] p-4 dark:bg-[#163B3B]">
-                <ClipboardList size={30} className="text-[#0F766E] dark:text-[#8FE3D5]" />
+            <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-mf-border bg-mf-surface p-8 text-center">
+              <div className="mb-4 rounded-2xl bg-mf-accent-soft p-4">
+                <ClipboardList size={30} className="text-mf-accent" />
               </div>
 
               <h2 className="text-xl font-bold">{activePage}</h2>
 
-              <p className="mt-2 max-w-md text-sm text-slate-500 dark:text-slate-400">
+              <p className="mt-2 max-w-md text-sm text-mf-muted">
                 This module is part of the MediFlow roadmap. We'll build its functionality next.
               </p>
 
               <button
                 onClick={() => setActivePage('Overview')}
-                className="mt-6 flex items-center gap-2 text-sm font-semibold text-[#0F766E] dark:text-[#20CDBB]"
+                className="mt-6 flex items-center gap-2 text-sm font-semibold text-mf-accent"
               >
                 Back to Overview
                 <ArrowUpRight size={17} />

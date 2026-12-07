@@ -231,23 +231,23 @@ const inactiveDepartments = departments.filter(
 ).length;
 
 const inputClass =
-  'w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-800 outline-none transition focus:border-teal-600 focus:ring-2 focus:ring-teal-100 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-teal-400 dark:focus:ring-teal-900';
+  'w-full rounded-xl border border-mf-border bg-mf-surface px-4 py-3 text-sm text-mf-text outline-none transition focus:border-mf-accent focus:ring-2 focus:ring-mf-accent-soft';
   return (
     <div className="space-y-6">
   {/* Header */}
   <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
     <div>
-      <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
+      <h2 className="text-2xl font-bold text-mf-text">
         Department Management
       </h2>
-      <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+      <p className="mt-1 text-sm text-mf-muted">
         Manage hospital departments and their leadership.
       </p>
     </div>
 
     <button
       onClick={openAddForm}
-      className="flex items-center justify-center gap-2 rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-800"
+      className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
     >
       <Plus size={18} />
       Add Department
@@ -256,36 +256,36 @@ const inputClass =
 
   {/* Messages */}
   {error && (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
+    <div className="rounded-xl border border-mf-border bg-mf-danger-soft p-4 text-sm text-mf-danger">
       {error}
     </div>
   )}
 
   {message && (
-    <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300">
+    <div className="rounded-xl border border-mf-border bg-mf-success-soft p-4 text-sm text-mf-success">
       {message}
     </div>
   )}
 
   {/* Statistics */}
   <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500 dark:text-slate-400">Total Departments</p>
-      <p className="mt-2 text-3xl font-bold text-slate-900 dark:text-white">
+    <div className="rounded-2xl border border-mf-border bg-mf-surface p-5">
+      <p className="text-sm text-mf-muted">Total Departments</p>
+      <p className="mt-2 text-3xl font-bold text-mf-text">
         {departments.length}
       </p>
     </div>
 
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500 dark:text-slate-400">Active Departments</p>
-      <p className="mt-2 text-3xl font-bold text-emerald-600">
+    <div className="rounded-2xl border border-mf-border bg-mf-surface p-5">
+      <p className="text-sm text-mf-muted">Active Departments</p>
+      <p className="mt-2 text-3xl font-bold text-mf-success">
         {activeDepartments}
       </p>
     </div>
 
-    <div className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <p className="text-sm text-slate-500 dark:text-slate-400">Inactive Departments</p>
-      <p className="mt-2 text-3xl font-bold text-slate-500">
+    <div className="rounded-2xl border border-mf-border bg-mf-surface p-5">
+      <p className="text-sm text-mf-muted">Inactive Departments</p>
+      <p className="mt-2 text-3xl font-bold text-mf-muted">
         {inactiveDepartments}
       </p>
     </div>
@@ -296,7 +296,7 @@ const inputClass =
     <div className="relative flex-1">
       <Search
         size={18}
-        className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+        className="absolute left-4 top-1/2 -translate-y-1/2 text-mf-muted"
       />
       <input
         type="text"
@@ -312,7 +312,7 @@ const inputClass =
         fetchDepartments();
         fetchDoctors();
       }}
-      className="flex items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-3 text-sm font-medium text-slate-700 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="flex items-center justify-center gap-2 rounded-xl border border-mf-border px-4 py-3 text-sm font-medium text-mf-text transition hover:bg-mf-soft"
     >
       <RefreshCw size={17} />
       Refresh
@@ -322,21 +322,21 @@ const inputClass =
 {showForm && (
   <form
     onSubmit={handleSubmit}
-    className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+    className="rounded-2xl border border-mf-border bg-mf-surface p-6 shadow-sm"
   >
     <div className="mb-6 flex items-center justify-between">
-      <h3 className="text-lg font-bold text-slate-900 dark:text-white">
+      <h3 className="text-lg font-bold text-mf-text">
         {editingDepartment ? 'Edit Department' : 'Add New Department'}
       </h3>
 
       <button type="button" onClick={closeForm}>
-        <X size={20} className="text-slate-500" />
+        <X size={20} className="text-mf-muted" />
       </button>
     </div>
 
     <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-2 block text-sm font-medium text-mf-text">
           Department Name *
         </label>
         <input
@@ -352,7 +352,7 @@ const inputClass =
       </div>
 
       <div>
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-2 block text-sm font-medium text-mf-text">
           Head of Department
         </label>
         <select
@@ -378,7 +378,7 @@ const inputClass =
       </div>
 
       <div className="md:col-span-2">
-        <label className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-300">
+        <label className="mb-2 block text-sm font-medium text-mf-text">
           Description
         </label>
         <textarea
@@ -397,7 +397,7 @@ const inputClass =
       <button
         type="button"
         onClick={closeForm}
-        className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        className="rounded-xl border border-mf-border px-5 py-3 text-sm font-medium text-mf-text hover:bg-mf-soft"
       >
         Cancel
       </button>
@@ -405,7 +405,7 @@ const inputClass =
       <button
         type="submit"
         disabled={saving}
-        className="rounded-xl bg-teal-700 px-5 py-3 text-sm font-semibold text-white transition hover:bg-teal-800 disabled:cursor-not-allowed disabled:opacity-50"
+        className="rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover disabled:cursor-not-allowed disabled:opacity-50"
       >
         {saving
           ? 'Saving...'
@@ -417,34 +417,34 @@ const inputClass =
   </form>
 )}
 {/* Department Table */}
-<div className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-  <div className="border-b border-slate-200 p-5 dark:border-slate-800">
-    <h3 className="font-bold text-slate-900 dark:text-white">
+<div className="overflow-hidden rounded-2xl border border-mf-border bg-mf-surface">
+  <div className="border-b border-mf-border p-5">
+    <h3 className="font-bold text-mf-text">
       All Departments
     </h3>
-    <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+    <p className="mt-1 text-sm text-mf-muted">
       Manage your hospital's departments.
     </p>
   </div>
 
   {loading ? (
-    <div className="p-10 text-center text-slate-500">
+    <div className="p-10 text-center text-mf-muted">
       Loading departments...
     </div>
   ) : filteredDepartments.length === 0 ? (
     <div className="p-10 text-center">
-      <Building2 size={32} className="mx-auto mb-3 text-slate-400" />
-      <p className="font-medium text-slate-700 dark:text-slate-200">
+      <Building2 size={32} className="mx-auto mb-3 text-mf-muted" />
+      <p className="font-medium text-mf-text">
         No departments found
       </p>
-      <p className="mt-1 text-sm text-slate-500">
+      <p className="mt-1 text-sm text-mf-muted">
         Add a department or try another search.
       </p>
     </div>
   ) : (
     <div className="overflow-x-auto">
       <table className="w-full min-w-[750px] text-left">
-        <thead className="bg-slate-50 text-xs uppercase text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+        <thead className="bg-mf-soft text-xs uppercase text-mf-muted">
           <tr>
             <th className="px-5 py-4">Department</th>
             <th className="px-5 py-4">Head of Department</th>
@@ -454,31 +454,31 @@ const inputClass =
           </tr>
         </thead>
 
-        <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+        <tbody className="divide-y divide-mf-border">
           {filteredDepartments.map((department) => {
             const isActive = department.isActive !== false;
 
             return (
               <tr
                 key={department._id}
-                className="transition hover:bg-slate-50 dark:hover:bg-slate-800/40"
+                className="transition hover:bg-mf-soft"
               >
                 <td className="px-5 py-4">
                   <div className="flex items-center gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-50 text-teal-700 dark:bg-teal-900/30 dark:text-teal-300">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-mf-accent-soft text-mf-accent">
                       <Building2 size={19} />
                     </div>
-                    <span className="font-semibold text-slate-800 dark:text-white">
+                    <span className="font-semibold text-mf-text">
                       {department.name}
                     </span>
                   </div>
                 </td>
 
-                <td className="px-5 py-4 text-sm text-slate-600 dark:text-slate-300">
+                <td className="px-5 py-4 text-sm text-mf-muted">
                   {department.headOfDepartment?.name || 'Not assigned'}
                 </td>
 
-                <td className="max-w-xs px-5 py-4 text-sm text-slate-500 dark:text-slate-400">
+                <td className="max-w-xs px-5 py-4 text-sm text-mf-muted">
                   <span className="line-clamp-2">
                     {department.description || 'No description'}
                   </span>
@@ -488,8 +488,8 @@ const inputClass =
                   <span
                     className={`rounded-full px-3 py-1 text-xs font-semibold ${
                       isActive
-                        ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300'
-                        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'
+                        ? 'bg-mf-success-soft text-mf-success'
+                        : 'bg-mf-soft text-mf-muted'
                     }`}
                   >
                     {isActive ? 'Active' : 'Inactive'}
@@ -502,7 +502,7 @@ const inputClass =
                       onClick={() => openEditForm(department)}
                       disabled={!isActive}
                       title="Edit department"
-                      className="rounded-lg p-2 text-slate-500 transition hover:bg-teal-50 hover:text-teal-700 disabled:cursor-not-allowed disabled:opacity-30 dark:hover:bg-teal-900/30 dark:hover:text-teal-300"
+                      className="rounded-lg p-2 text-mf-muted transition hover:bg-mf-accent-soft hover:text-mf-accent disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <Pencil size={17} />
                     </button>
@@ -511,7 +511,7 @@ const inputClass =
                       <button
                         onClick={() => handleDeactivate(department)}
                         title="Deactivate department"
-                        className="rounded-lg p-2 text-slate-500 transition hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-900/30 dark:hover:text-red-400"
+                        className="rounded-lg p-2 text-mf-muted transition hover:bg-mf-danger-soft hover:text-mf-danger"
                       >
                         <Trash2 size={17} />
                       </button>
@@ -519,7 +519,7 @@ const inputClass =
                       <button
                         onClick={() => handleReactivate(department)}
                         title="Reactivate department"
-                        className="rounded-lg p-2 text-emerald-600 transition hover:bg-emerald-50 dark:hover:bg-emerald-900/30"
+                        className="rounded-lg p-2 text-mf-success transition hover:bg-mf-success-soft"
                       >
                         <RefreshCw size={17} />
                       </button>

@@ -52,14 +52,14 @@ function LandingPage() {
   const [menuOpen, setMenuOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
+    <div className="theme-colors min-h-screen bg-[var(--color-bg)] text-[var(--color-text)]">
       {/* Navigation */}
       <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]/95 backdrop-blur">
         
 <nav className="relative mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
   {/* MediFlow logo */}
   <a href="#home" className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-teal-600 text-white sm:h-10 sm:w-10">
+    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-mf-accent text-mf-on-accent sm:h-10 sm:w-10">
       <HeartPulse size={22} />
     </span>
 
@@ -73,10 +73,10 @@ function LandingPage() {
     <a href="#home" className="text-sm font-medium text-[var(--color-text)] transition-colors hover:text-[var(--color-accent)]">
       Home
     </a>
-    <a href="#features" className="text-sm font-medium text-[var(--color-text-muted)] hover:text-[var(--color-accent)]">
+    <a href="#features" className="text-sm font-medium text-mf-muted hover:text-[var(--color-accent)]">
       Features
     </a>
-    <a href="#about" className="text-sm font-medium text-[var(--color-text-muted)] hover:text-[var(--color-accent)]">
+    <a href="#about" className="text-sm font-medium text-mf-muted hover:text-[var(--color-accent)]">
       About
     </a>
   </div>
@@ -94,7 +94,7 @@ function LandingPage() {
 
     <Link
       to="/auth?mode=register"
-      className="rounded-xl bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-teal-700"
+      className="rounded-xl bg-mf-accent px-5 py-2.5 text-sm font-semibold text-mf-on-accent shadow-sm transition hover:bg-mf-accent-hover"
     >
       Get started <ArrowRight className="ml-1 inline" size={16} />
     </Link>
@@ -117,7 +117,7 @@ function LandingPage() {
 
   {/* Mobile dropdown menu */}
   {menuOpen && (
-    <div data-theme-aware="menu" className="absolute left-0 right-0 top-full z-50 mx-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl md:hidden">
+    <div className="absolute left-0 right-0 top-full z-50 mx-4 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-4 shadow-xl md:hidden">
       <div className="flex flex-col gap-1">
         <a
           href="#home"
@@ -156,7 +156,7 @@ function LandingPage() {
 <Link
   to="/auth?mode=register"
   onClick={() => setMenuOpen(false)}
-  className="mobile-primary-action rounded-xl bg-teal-600 px-4 py-3 text-center text-base font-semibold text-white transition hover:bg-teal-700"
+  className="rounded-xl bg-mf-accent px-4 py-3 text-center text-base font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
 >
   Get started <ArrowRight className="ml-1 inline" size={16} />
 </Link>
@@ -171,7 +171,7 @@ function LandingPage() {
             <a onClick={() => setMenuOpen(false)} href="#home" className="block rounded-lg px-3 py-2">Home</a>
             <a onClick={() => setMenuOpen(false)} href="#features" className="block rounded-lg px-3 py-2">Features</a>
             <a onClick={() => setMenuOpen(false)} href="#about" className="block rounded-lg px-3 py-2">About</a>
-            <a onClick={() => setMenuOpen(false)} href="#get-started" className="block rounded-lg bg-teal-600 px-3 py-2 text-white">Get started</a>
+            <a onClick={() => setMenuOpen(false)} href="#get-started" className="block rounded-lg bg-mf-accent px-3 py-2 text-mf-on-accent">Get started</a>
           </div>
         )} */}
       </header>
@@ -194,13 +194,13 @@ function LandingPage() {
                 <span className="text-[var(--color-accent)]">better coordination.</span>
               </h1>
 
-              <p className="mt-6 max-w-xl text-base leading-8 text-[var(--color-text-muted)] sm:text-lg">
+              <p className="mt-6 max-w-xl text-base leading-8 text-mf-muted sm:text-lg">
                 Bring appointments, patient records, and everyday hospital
                 workflows together in one thoughtfully designed platform.
               </p>
 
               <div className="mt-9 flex flex-wrap gap-4">
-                <a href="#get-started" className="rounded-xl bg-teal-600 px-6 py-3.5 font-semibold text-white shadow-lg shadow-teal-600/20 transition hover:-translate-y-0.5 hover:bg-teal-700">
+                <a href="#get-started" className="rounded-xl bg-mf-accent px-6 py-3.5 font-semibold text-mf-on-accent shadow-lg shadow-teal-600/20 transition hover:-translate-y-0.5 hover:bg-mf-accent-hover">
                   Explore MediFlow <ArrowRight className="ml-2 inline" size={18} />
                 </a>
                 <a href="#features" className="rounded-xl border border-[var(--color-border)] bg-[var(--color-surface)] px-6 py-3.5 font-semibold text-[var(--color-text)] transition hover:border-[var(--color-primary)] hover:text-[var(--color-primary)]">
@@ -208,9 +208,9 @@ function LandingPage() {
                 </a>
               </div>
 
-              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-slate-600">
-                <span className="flex items-center gap-2"><CheckCircle2 className="text-teal-600" size={17} /> Organized workflows</span>
-                <span className="flex items-center gap-2"><CheckCircle2 className="text-teal-600" size={17} /> Role-based access</span>
+              <div className="mt-9 flex flex-wrap gap-x-6 gap-y-3 text-sm text-mf-muted">
+                <span className="flex items-center gap-2"><CheckCircle2 className="text-mf-accent" size={17} /> Organized workflows</span>
+                <span className="flex items-center gap-2"><CheckCircle2 className="text-mf-accent" size={17} /> Role-based access</span>
               </div>
             </div>
            
@@ -253,29 +253,29 @@ function LandingPage() {
         </div>
         <div>
           <p className="font-bold text-[var(--color-text)]">Hospital overview</p>
-          <p className="text-xs text-[var(--color-text-muted)]">Illustrative dashboard preview</p>
+          <p className="text-xs text-mf-muted">Illustrative dashboard preview</p>
         </div>
       </div>
-      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">Demo</span>
+      <span className="rounded-full bg-mf-success-soft px-3 py-1 text-xs font-semibold text-mf-success">Demo</span>
     </div>
 
     <div className="grid grid-cols-2 gap-3 p-5 sm:grid-cols-3">
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
-        <Users className="mb-3 text-teal-700" size={21} />
+        <Users className="mb-3 text-mf-accent" size={21} />
         <p className="text-2xl font-bold text-[var(--color-text)]">
   60+
 </p>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">Patient profiles</p>
+        <p className="mt-1 text-xs text-mf-muted">Patient profiles</p>
       </div>
       <div className="rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4">
-        <CalendarDays className="mb-3 text-blue-700" size={21} />
+        <CalendarDays className="mb-3 text-mf-info" size={21} />
         <p className="text-2xl font-bold text-[var(--color-text)]">24</p>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">Appointments</p>
+        <p className="mt-1 text-xs text-mf-muted">Appointments</p>
       </div>
       <div className="col-span-2 rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface-muted)] p-4 sm:col-span-1">
-        <Stethoscope className="mb-3 text-violet-700" size={21} />
+        <Stethoscope className="mb-3 text-mf-violet" size={21} />
         <p className="text-2xl font-bold text-[var(--color-text)]">12</p>
-        <p className="mt-1 text-xs text-[var(--color-text-muted)]">Doctors</p>
+        <p className="mt-1 text-xs text-mf-muted">Doctors</p>
       </div>
     </div>
 
@@ -287,9 +287,9 @@ function LandingPage() {
         </div>
 
         {[
-          { initials: 'AM', name: 'Alex Morgan', detail: 'General consultation', time: '09:30 AM', color: 'bg-sky-100 text-sky-700' },
-          { initials: 'JS', name: 'Jordan Smith', detail: 'Follow-up visit', time: '10:15 AM', color: 'bg-amber-100 text-amber-700' },
-          { initials: 'RT', name: 'Riley Taylor', detail: 'Routine check-up', time: '11:00 AM', color: 'bg-violet-100 text-violet-700' },
+          { initials: 'AM', name: 'Alex Morgan', detail: 'General consultation', time: '09:30 AM', color: 'bg-mf-info-soft text-mf-info' },
+          { initials: 'JS', name: 'Jordan Smith', detail: 'Follow-up visit', time: '10:15 AM', color: 'bg-mf-warn-soft text-mf-warn' },
+          { initials: 'RT', name: 'Riley Taylor', detail: 'Routine check-up', time: '11:00 AM', color: 'bg-mf-violet-soft text-mf-violet' },
         ].map((patient) => (
           <div key={patient.initials} className="flex items-center gap-3 border-t border-[var(--color-border)] py-3 first:border-0">
             <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold ${patient.color}`}>
@@ -297,9 +297,9 @@ function LandingPage() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-[var(--color-text)]">{patient.name}</p>
-              <p className="text-xs text-[var(--color-text-muted)]">{patient.detail}</p>
+              <p className="text-xs text-mf-muted">{patient.detail}</p>
             </div>
-            <span className="flex shrink-0 items-center gap-1 text-xs text-[var(--color-text-muted)]">
+            <span className="flex shrink-0 items-center gap-1 text-xs text-mf-muted">
               <Clock3 size={13} />{patient.time}
             </span>
           </div>
@@ -315,7 +315,7 @@ function LandingPage() {
   </span>
   <div>
     <p className="text-sm font-bold text-[var(--color-text)]">Privacy first</p>
-    <p className="text-xs text-[var(--color-text-muted)]">Designed around access control</p>
+    <p className="text-xs text-mf-muted">Designed around access control</p>
   </div>
 </div>
 
@@ -333,7 +333,7 @@ function LandingPage() {
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-4xl">
                 Less administrative friction. More focus on care.
               </h2>
-              <p className="mt-5 leading-7 text-[var(--color-text-muted)]">
+              <p className="mt-5 leading-7 text-mf-muted">
                 A unified workspace for the everyday tasks that keep a hospital moving.
               </p>
             </div>
@@ -347,11 +347,11 @@ function LandingPage() {
   
 className="group relative overflow-hidden rounded-2xl border border-[var(--color-border)] bg-[var(--color-surface)] p-6 transition-all duration-300 ease-out hover:-translate-y-2 hover:border-[var(--color-primary)] hover:shadow-2xl motion-reduce:transform-none motion-reduce:transition-none"
 >
-                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-surface-muted)] text-[var(--color-accent)] transition group-hover:bg-teal-600 group-hover:text-white">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-surface-muted)] text-[var(--color-accent)] transition group-hover:bg-mf-accent group-hover:text-mf-on-accent">
                       <Icon size={23} />
                     </div>
                     <h3 className="mt-5 text-lg font-bold text-[var(--color-text)]">{feature.title}</h3>
-                    <p className="mt-3 text-sm leading-6 text-[var(--color-text-muted)]">{feature.description}</p>
+                    <p className="mt-3 text-sm leading-6 text-mf-muted">{feature.description}</p>
                     <a href="#get-started" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[var(--color-accent)]">
                       Learn more <ChevronRight size={16} />
                     </a>
@@ -366,14 +366,14 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
         <section id="about" className="py-20 sm:py-24">
           <div className="mx-auto grid max-w-7xl items-center gap-12 px-5 sm:px-8 lg:grid-cols-2">
             <div className="rounded-3xl border border-[var(--color-border)] bg-[var(--color-surface)] p-8 text-[var(--color-text)] shadow-[var(--shadow-md)] sm:p-12">
-              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-500/15 text-teal-300">
+              <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-mf-accent-soft text-mf-accent">
                 <BrainCircuit size={28} />
               </div>
               <p className="mt-8 text-sm font-bold uppercase tracking-[0.18em] text-[var(--color-accent)]">Built for better workflows</p>
               <h2 className="mt-4 text-3xl font-bold leading-tight sm:text-4xl">
                 Healthcare operations, thoughtfully connected.
               </h2>
-              <p className="mt-5 leading-7 text-[var(--color-text-muted)]">
+              <p className="mt-5 leading-7 text-mf-muted">
                 MediFlow brings core hospital workflows into a single application, with an AI document assistant designed to help authorized users find information from trusted sources.
               </p>
               <a href="#features" className="mt-8 inline-flex items-center gap-2 font-semibold text-[var(--color-accent)] hover:opacity-80">
@@ -386,7 +386,7 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
               <h2 className="mt-4 text-3xl font-bold tracking-tight text-[var(--color-text)] sm:text-4xl">
                 The right information, for the right role.
               </h2>
-              <p className="mt-5 leading-7 text-[var(--color-text-muted)]">
+              <p className="mt-5 leading-7 text-mf-muted">
                 Hospital administrators, doctors, and patients have different needs. MediFlow is being built around role-specific experiences and responsible access to information.
               </p>
 
@@ -404,7 +404,7 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
                       </div>
                       <div>
                         <h3 className="font-bold text-[var(--color-text)]">{item.title}</h3>
-                        <p className="mt-1 text-sm leading-6 text-[var(--color-text-muted)]">{item.detail}</p>
+                        <p className="mt-1 text-sm leading-6 text-mf-muted">{item.detail}</p>
                       </div>
                     </div>
                   )
@@ -429,13 +429,13 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
         A clearer way to manage hospital workflows.
       </h2>
 
-      <p className="mx-auto mt-4 max-w-xl leading-7 text-[var(--color-text-muted)]">
+      <p className="mx-auto mt-4 max-w-xl leading-7 text-mf-muted">
         Explore the MediFlow experience as we build a connected platform for patients, doctors, and administrators.
       </p>
 
       <a
         href="#home"
-        className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl border border-white/30 bg-teal-800 px-6 py-3.5 font-semibold text-white shadow-md transition-all duration-300 hover:-translate-y-1 hover:bg-teal-900 hover:shadow-lg motion-reduce:transform-none"
+        className="mt-8 inline-flex items-center justify-center gap-2 rounded-xl border border-mf-accent-line bg-mf-accent px-6 py-3.5 font-semibold text-mf-on-accent shadow-md transition-all duration-300 hover:-translate-y-1 hover:bg-mf-accent-hover hover:shadow-lg motion-reduce:transform-none"
       >
         <span>Back to top</span>
         <ArrowRight size={17} aria-hidden="true" />
@@ -450,7 +450,7 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
         <div className="mx-auto flex max-w-7xl flex-col gap-5 px-5 py-8 sm:px-8 md:flex-row md:items-center md:justify-between">
           
 <a href="#home" className="flex items-center gap-2 font-bold text-[var(--color-text)]">
-  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-600 text-white">
+  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-mf-accent text-mf-on-accent">
     <HeartPulse size={18} />
   </span>
   <span>
@@ -458,18 +458,18 @@ className="group relative overflow-hidden rounded-2xl border border-[var(--color
   </span>
 </a>
 
-          <p className="text-sm text-[var(--color-text-muted)]">A healthcare workflow project built for learning and demonstration.</p>
+          <p className="text-sm text-mf-muted">A healthcare workflow project built for learning and demonstration.</p>
           <div className="text-sm md:text-right">
   <p className="font-semibold text-[var(--color-text)]">
     Designed & developed by Gourab Taran
   </p>
   <a
     href="mailto:gourabtaran2005@gmail.com"
-    className="mt-1 inline-block text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-accent)]"
+    className="mt-1 inline-block text-mf-muted transition-colors hover:text-[var(--color-accent)]"
   >
     gourabtaran2005@gmail.com
   </a>
-  <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+  <p className="mt-2 text-xs text-mf-muted">
     © {new Date().getFullYear()} MediFlow
   </p>
 </div>

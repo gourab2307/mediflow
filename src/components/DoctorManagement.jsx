@@ -270,14 +270,14 @@ function DoctorManagement() {
   );
 
   const inputClass =
-    'w-full rounded-xl border border-[#DCE8E8] bg-white px-4 py-3 text-sm text-[#102A43] outline-none transition placeholder:text-slate-400 focus:border-[#0F766E] dark:border-slate-700 dark:bg-[#0B1220] dark:text-slate-100';
+    'w-full rounded-xl border border-mf-border bg-mf-surface px-4 py-3 text-sm text-mf-text outline-none transition placeholder:text-mf-muted focus:border-mf-accent';
 
   return (
   <div className="space-y-6">
     {/* Heading */}
     <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
       <div>
-        <p className="text-sm font-semibold text-[#0F766E] dark:text-[#20CDBB]">
+        <p className="text-sm font-semibold text-mf-accent">
           HOSPITAL MANAGEMENT
         </p>
 
@@ -285,14 +285,14 @@ function DoctorManagement() {
           Doctor Management
         </h2>
 
-        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+        <p className="mt-2 text-sm text-mf-muted">
           Register, view and manage hospital doctors and their professional profiles.
         </p>
       </div>
 
       <button
         onClick={openAddForm}
-        className="flex items-center justify-center gap-2 rounded-xl bg-[#0F766E] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#115E59] dark:bg-[#0F9488] dark:hover:bg-[#0F766E]"
+        className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
       >
         <Plus size={19} />
         Add Doctor
@@ -303,7 +303,7 @@ function DoctorManagement() {
     {message && (
       <div
         role="status"
-        className="flex items-center justify-between rounded-xl border border-[#B8E4D9] bg-[#E7F5F2] px-4 py-3 text-sm font-medium text-[#0F766E] dark:border-[#245B54] dark:bg-[#163B3B] dark:text-[#8FE3D5]"
+        className="flex items-center justify-between rounded-xl border border-mf-accent-line bg-mf-accent-soft px-4 py-3 text-sm font-medium text-mf-accent"
       >
         {message}
 
@@ -315,37 +315,37 @@ function DoctorManagement() {
 
     {/* Statistics */}
     <section className="grid gap-4 sm:grid-cols-3">
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111C30]">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm">
+        <p className="text-sm text-mf-muted">
           Total Doctors
         </p>
         <h3 className="mt-2 text-3xl font-bold">{doctors.length}</h3>
       </div>
 
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111C30]">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm">
+        <p className="text-sm text-mf-muted">
           Active Doctors
         </p>
-        <h3 className="mt-2 text-3xl font-bold text-[#0F766E] dark:text-[#20CDBB]">
+        <h3 className="mt-2 text-3xl font-bold text-mf-accent">
           {activeDoctors.length}
         </h3>
       </div>
 
-      <div className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111C30]">
-        <p className="text-sm text-slate-500 dark:text-slate-400">
+      <div className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm">
+        <p className="text-sm text-mf-muted">
           Inactive Doctors
         </p>
-        <h3 className="mt-2 text-3xl font-bold text-red-500">
+        <h3 className="mt-2 text-3xl font-bold text-mf-danger">
           {doctors.length - activeDoctors.length}
         </h3>
       </div>
     </section>
         {/* Search and refresh */}
-    <section className="flex flex-col gap-3 rounded-2xl border border-[#DCE8E8] bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-[#111C30] sm:flex-row">
+    <section className="flex flex-col gap-3 rounded-2xl border border-mf-border bg-mf-surface p-4 shadow-sm sm:flex-row">
       <div className="relative flex-1">
         <Search
           size={19}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
+          className="absolute left-4 top-1/2 -translate-y-1/2 text-mf-muted"
         />
 
         <input
@@ -363,7 +363,7 @@ function DoctorManagement() {
           fetchDepartments();
         }}
         disabled={loading}
-        className="flex items-center justify-center gap-2 rounded-xl border border-[#DCE8E8] px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+        className="flex items-center justify-center gap-2 rounded-xl border border-mf-border px-5 py-3 text-sm font-semibold text-mf-muted transition hover:bg-mf-soft disabled:opacity-50"
       >
         <RefreshCw size={17} className={loading ? 'animate-spin' : ''} />
         Refresh
@@ -371,21 +371,21 @@ function DoctorManagement() {
     </section>
             {/* Add / Edit Doctor Form */}
     {showForm && (
-      <section className="rounded-2xl border border-[#DCE8E8] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-[#111C30] sm:p-6">
+      <section className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-6">
         <div className="mb-6 flex items-center justify-between">
           <div>
             <h3 className="text-lg font-bold">
               {editingDoctor ? 'Edit Doctor' : 'Register New Doctor'}
             </h3>
 
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-mf-muted">
               Enter the doctor's professional and account details.
             </p>
           </div>
 
           <button
             onClick={closeForm}
-            className="rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+            className="rounded-lg p-2 text-mf-muted hover:bg-mf-soft"
             aria-label="Close form"
           >
             <X size={20} />
@@ -542,7 +542,7 @@ function DoctorManagement() {
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-[#0F766E] px-6 py-3 text-sm font-semibold text-white transition hover:bg-[#115E59] disabled:opacity-50 dark:bg-[#0F9488] dark:hover:bg-[#0F766E]"
+              className="rounded-xl bg-mf-accent px-6 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover disabled:opacity-50"
             >
               {saving
                 ? 'Saving...'
@@ -554,7 +554,7 @@ function DoctorManagement() {
             <button
               type="button"
               onClick={closeForm}
-              className="rounded-xl border border-[#DCE8E8] px-6 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+              className="rounded-xl border border-mf-border px-6 py-3 text-sm font-semibold text-mf-muted hover:bg-mf-soft"
             >
               Cancel
             </button>
@@ -564,31 +564,31 @@ function DoctorManagement() {
     )}
         
         {/* Doctors table */}
-    <section className="overflow-hidden rounded-2xl border border-[#DCE8E8] bg-white shadow-sm dark:border-slate-800 dark:bg-[#111C30]">
-      <div className="border-b border-[#E5EEEE] px-5 py-5 dark:border-slate-800">
+    <section className="overflow-hidden rounded-2xl border border-mf-border bg-mf-surface shadow-sm">
+      <div className="border-b border-mf-border px-5 py-5">
         <h3 className="font-bold">All Doctors</h3>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+        <p className="mt-1 text-xs text-mf-muted">
           Doctor profiles retrieved from the MediFlow database.
         </p>
       </div>
 
       {loading ? (
-        <div className="p-12 text-center text-sm text-slate-500">
+        <div className="p-12 text-center text-sm text-mf-muted">
           Loading doctor records...
         </div>
       ) : error ? (
         <div className="p-8 text-center">
-          <p className="text-sm font-medium text-red-500">{error}</p>
+          <p className="text-sm font-medium text-mf-danger">{error}</p>
           <button
             onClick={fetchDoctors}
-            className="mt-4 text-sm font-semibold text-[#0F766E] dark:text-[#20CDBB]"
+            className="mt-4 text-sm font-semibold text-mf-accent"
           >
             Try again
           </button>
         </div>
       ) : filteredDoctors.length === 0 ? (
         <div className="p-12 text-center">
-          <Stethoscope size={30} className="mx-auto text-slate-400" />
+          <Stethoscope size={30} className="mx-auto text-mf-muted" />
 
           <p className="mt-3 font-semibold">
             {search
@@ -596,7 +596,7 @@ function DoctorManagement() {
               : 'No doctors registered yet'}
           </p>
 
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-2 text-sm text-mf-muted">
             {search
               ? 'Try another search term.'
               : 'Add your first doctor to get started.'}
@@ -605,7 +605,7 @@ function DoctorManagement() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full min-w-[950px] text-left text-sm">
-            <thead className="bg-[#F0F7F7] text-xs uppercase tracking-wider text-slate-500 dark:bg-[#17263B] dark:text-slate-400">
+            <thead className="bg-mf-soft text-xs uppercase tracking-wider text-mf-muted">
               <tr>
                 <th className="px-5 py-4 font-semibold">Doctor</th>
                 <th className="px-5 py-4 font-semibold">Specialization</th>
@@ -617,21 +617,21 @@ function DoctorManagement() {
               </tr>
             </thead>
 
-            <tbody className="divide-y divide-[#E5EEEE] dark:divide-slate-800">
+            <tbody className="divide-y divide-mf-border">
               {filteredDoctors.map((doctor) => (
                 <tr
                   key={doctor._id}
-                  className="transition hover:bg-[#F8FBFB] dark:hover:bg-[#17263B]"
+                  className="transition hover:bg-mf-soft"
                 >
                   <td className="px-5 py-4">
                     <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#D9F2ED] font-bold text-[#0F766E] dark:bg-[#164744] dark:text-[#8FE3D5]">
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-mf-accent-soft font-bold text-mf-accent">
                         {doctor.name?.charAt(0)?.toUpperCase() || 'D'}
                       </div>
 
                       <div>
                         <p className="font-semibold">{doctor.name}</p>
-                        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        <p className="mt-1 text-xs text-mf-muted">
                           {doctor.userId?.email}
                         </p>
                       </div>
@@ -658,8 +658,8 @@ function DoctorManagement() {
                     <span
                       className={`rounded-full px-3 py-1 text-xs font-semibold ${
                         doctor.isActive === false
-                          ? 'bg-red-100 text-red-700 dark:bg-red-950 dark:text-red-300'
-                          : 'bg-green-100 text-green-700 dark:bg-green-950 dark:text-green-300'
+                          ? 'bg-mf-danger-soft text-mf-danger'
+                          : 'bg-mf-success-soft text-mf-success'
                       }`}
                     >
                       {doctor.isActive === false ? 'Inactive' : 'Active'}
@@ -672,7 +672,7 @@ function DoctorManagement() {
     onClick={() => openEditForm(doctor)}
     disabled={doctor.isActive === false}
     title="Edit doctor"
-    className="rounded-lg p-2 text-[#0F766E] transition hover:bg-[#D9F2ED] disabled:cursor-not-allowed disabled:opacity-30 dark:text-[#8FE3D5] dark:hover:bg-[#164744]"
+    className="rounded-lg p-2 text-mf-accent transition hover:bg-mf-accent-soft disabled:cursor-not-allowed disabled:opacity-30"
   >
     <Pencil size={17} />
   </button>
@@ -681,7 +681,7 @@ function DoctorManagement() {
     <button
       onClick={() => handleReactivate(doctor)}
       title="Reactivate doctor"
-      className="rounded-lg p-2 text-green-600 transition hover:bg-green-50 dark:text-green-400 dark:hover:bg-green-950"
+      className="rounded-lg p-2 text-mf-success transition hover:bg-mf-success-soft"
     >
       <RefreshCw size={17} />
     </button>
@@ -689,7 +689,7 @@ function DoctorManagement() {
     <button
       onClick={() => handleDeactivate(doctor)}
       title="Deactivate doctor"
-      className="rounded-lg p-2 text-red-500 transition hover:bg-red-50 dark:hover:bg-red-950"
+      className="rounded-lg p-2 text-mf-danger transition hover:bg-mf-danger-soft"
     >
       <Trash2 size={17} />
     </button>

@@ -30,6 +30,22 @@ const userSchema = new mongoose.Schema(
       type: Boolean,
       default: true,
     },
+    patientArchiveSuspended: {
+      type: Boolean,
+      required: true,
+      default: false,
+    },
+    patientTokenVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      cast: false,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: 'Patient token version must be a safe integer.',
+      },
+    },
   },
   {
     timestamps: true,
