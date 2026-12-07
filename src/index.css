@@ -177,6 +177,12 @@ img {
   outline-offset: 3px;
 }
 
+.billing-dialog-title:focus-visible {
+  outline: none;
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 0.25em;
+}
+
 /* Shared surfaces for future dashboards */
 .theme-surface {
   color: var(--color-text);

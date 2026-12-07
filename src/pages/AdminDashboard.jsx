@@ -1,5 +1,5 @@
 
-import { useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import PatientManagement from '../components/PatientManagement.jsx';
@@ -32,11 +32,45 @@ import {
 
 import { useAuth } from '../context/AuthContext.jsx';
 
+const BillingManagement = lazy(() => import('../components/BillingManagement.jsx'));
+
+const desktopQuery = '(min-width: 768px)';
+const isDesktop = () => window.matchMedia(desktopQuery).matches;
+function subscribeToLayout(callback) {
+  const query = window.matchMedia(desktopQuery);
+  query.addEventListener('change', callback);
+  return () => query.removeEventListener('change', callback);
+}
+
 function AdminDashboard() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
-  const [sidebarOpen, setSidebarOpen] = useState(() => window.matchMedia('(min-width: 768px)').matches);
+  const desktop = useSyncExternalStore(subscribeToLayout, isDesktop, () => false);
+  const [desktopExpanded, setDesktopExpanded] = useState(true);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [previousLayout, setPreviousLayout] = useState(desktop);
+  if (previousLayout !== desktop) {
+    setPreviousLayout(desktop);
+    setMobileOpen(false);
+  }
+  const drawer = useRef(null);
+  const menuButton = useRef(null);
+  const sidebarOpen = !desktop || desktopExpanded;
+
+  useEffect(() => {
+    const node = drawer.current;
+    if (!node || !mobileOpen) return;
+    const trigger = menuButton.current;
+    node.showModal();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      node.close();
+      document.body.style.overflow = previousOverflow;
+      if (trigger?.isConnected) trigger.focus();
+    };
+  }, [desktop, mobileOpen]);
   const [activePage, setActivePage] = useState('Overview');
 
   const navigation = [
@@ -108,15 +142,8 @@ function AdminDashboard() {
     navigate('/auth');
   }
 
-  return (
-    <div className="theme-colors min-h-screen bg-mf-page text-mf-text">
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed inset-y-0 left-0 z-40 flex flex-col border-r border-mf-border bg-mf-surface transition-[width,background-color,border-color,color] duration-200 ${
-          sidebarOpen ? 'w-64' : 'w-20'
-        }`}
-      >
+  const sidebar = (
+    <>
 
         {/* Logo */}
         <div className="flex h-20 items-center justify-between border-b border-mf-border px-5">
@@ -134,9 +161,9 @@ function AdminDashboard() {
 
           {sidebarOpen && (
             <button
-              onClick={() => setSidebarOpen(false)}
+              onClick={() => desktop ? setDesktopExpanded(false) : setMobileOpen(false)}
               className="rounded-lg p-2 text-mf-muted hover:bg-mf-soft"
-              aria-label="Collapse sidebar"
+              aria-label={desktop ? "Collapse sidebar" : "Close navigation"}
             >
               <X size={18} />
             </button>
@@ -146,7 +173,7 @@ function AdminDashboard() {
         {/* Expand button */}
         {!sidebarOpen && (
           <button
-            onClick={() => setSidebarOpen(true)}
+            onClick={() => setDesktopExpanded(true)}
             className="mx-auto mt-4 rounded-lg p-2 text-mf-muted hover:bg-mf-soft"
             aria-label="Expand sidebar"
           >
@@ -155,7 +182,7 @@ function AdminDashboard() {
         )}
 
         {/* Navigation */}
-        <nav className="flex-1 space-y-7 overflow-y-auto px-3 py-7">
+        <nav aria-label="Admin navigation" className="flex-1 space-y-7 overflow-y-auto px-3 py-7">
           {navigation.map((group) => (
             <div key={group.title}>
               {sidebarOpen && (
@@ -172,7 +199,10 @@ function AdminDashboard() {
                   return (
                     <button
                       key={item.name}
-                      onClick={() => setActivePage(item.name)}
+                      onClick={() => {
+                        setActivePage(item.name);
+                        setMobileOpen(false);
+                      }}
                       title={!sidebarOpen ? item.name : undefined}
                       aria-label={item.name}
                       aria-current={active ? 'page' : undefined}
@@ -221,12 +251,30 @@ function AdminDashboard() {
             )}
           </div>
         </footer>
-      </aside>
+    </>
+  );
+
+  return (
+    <div className="theme-colors min-h-screen bg-mf-page text-mf-text">
+      {desktop ? (
+        <aside className={'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-mf-border bg-mf-surface motion-safe:transition-[width] duration-200 ' + (desktopExpanded ? 'w-64' : 'w-20')}>
+          {sidebar}
+        </aside>
+      ) : (
+        <dialog ref={drawer} id="admin-mobile-navigation" aria-label="Admin navigation"
+          onCancel={(event) => { event.preventDefault(); setMobileOpen(false); }}
+          onClick={(event) => { if (event.target === event.currentTarget) setMobileOpen(false); }}
+          className="fixed inset-0 m-0 size-full max-h-none max-w-none border-0 bg-transparent p-0 text-mf-text backdrop:bg-mf-overlay">
+          <div className="flex h-full w-64 max-w-[85vw] flex-col border-r border-mf-border bg-mf-surface">
+            {sidebar}
+          </div>
+        </dialog>
+      )}
 
       {/* Main area */}
       <div
-        className={`@container min-h-screen min-w-0 transition-[margin] duration-200 ${
-          sidebarOpen ? 'ml-20 md:ml-64' : 'ml-20'
+        className={`@container min-h-screen min-w-0 motion-safe:transition-[margin] duration-200 ${
+          desktopExpanded ? 'md:ml-64' : 'md:ml-20'
         }`}
       >
 
@@ -234,12 +282,14 @@ function AdminDashboard() {
         <header className="sticky top-0 z-30 flex h-20 items-center justify-between gap-2 border-b border-mf-border bg-mf-surface px-3 sm:px-6 lg:px-8">
 
           <div className="flex min-w-0 items-center gap-2 @lg:gap-4">
-            {!sidebarOpen && (
-              <button
-                onClick={() => setSidebarOpen(true)}
-                className="rounded-lg p-2 hover:bg-mf-soft"
-                aria-label="Open sidebar"
-              >
+            {desktop && !desktopExpanded && (
+              <button onClick={() => setDesktopExpanded(true)} className="rounded-lg p-2 hover:bg-mf-soft" aria-label="Open sidebar">
+                <Menu size={21} />
+              </button>
+            )}
+            {!desktop && (
+              <button ref={menuButton} onClick={() => setMobileOpen(true)} className="rounded-lg p-2 hover:bg-mf-soft"
+                aria-label="Open navigation" aria-haspopup="dialog" aria-expanded={mobileOpen} aria-controls="admin-mobile-navigation">
                 <Menu size={21} />
               </button>
             )}
@@ -454,6 +504,10 @@ function AdminDashboard() {
   <DepartmentManagement />
 ) : activePage === 'Appointments' ? (
   <AppointmentManagement />  
+) : activePage === 'Billing' ? (
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading billing…</p>}>
+    <BillingManagement />
+  </Suspense>
 ) : (  
 
             <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-mf-border bg-mf-surface p-8 text-center">
