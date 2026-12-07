@@ -89,4 +89,4 @@ async function startIntegrationApp(t) {
   return { db, models: mongoose.models, baseUrl: 'http://127.0.0.1:' + server.address().port };
 }
 
-module.exports = { startIntegrationApp };
+module.exports = { loadApp, startIntegrationApp };

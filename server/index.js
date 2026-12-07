@@ -12,12 +12,15 @@ const authRoutes = require('./routes/auth');
 const departmentRoutes = require('./routes/departments');
 const doctorRoutes = require('./routes/doctors');
 const appointmentRoutes = require('./routes/appointments');
+const billingRoutes = require('./routes/billing');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
 const PORT = process.env.PORT || 5001;
 
 app.use(cors({ origin: 'http://localhost:5173' }));
+// Billing applies its own smaller JSON limit before the general parser.
+app.use('/api/billing', billingRoutes);
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/departments', departmentRoutes);

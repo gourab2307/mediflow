@@ -137,6 +137,17 @@ const invoiceSchema = new mongoose.Schema(
       required: true,
       default: 'Issued',
     },
+    paymentVersion: {
+      type: Number,
+      required: true,
+      default: 0,
+      cast: false,
+      min: 0,
+      validate: {
+        validator: Number.isSafeInteger,
+        message: 'Payment version must be a safe integer.',
+      },
+    },
   },
   { timestamps: true }
 );
