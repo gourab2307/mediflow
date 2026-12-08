@@ -1,4 +1,4 @@
-// In-memory evaluator for the subset of MongoDB operations used by dashboard tests.
+// In-memory evaluator for the subset of MongoDB operations used by aggregation tests.
 // It checks the route's aggregation expressions against fixtures without a database.
 function read(doc, path) {
   const [key, ...rest] = path.split('.');
@@ -9,7 +9,8 @@ function read(doc, path) {
 
 function comparable(value) {
   if (value instanceof Date) return value.getTime();
-  if (value && typeof value === 'object') return value.toString();
+  if (value?._bsontype) return value.toString();
+  if (value && typeof value === 'object') return JSON.stringify(value);
   return value;
 }
 
@@ -22,8 +23,10 @@ function compare(left, right) {
 
 function expression(spec, doc) {
   if (typeof spec === 'string' && spec.startsWith('$')) return read(doc, spec.slice(1));
-  if (!spec || typeof spec !== 'object') return spec;
+  if (!spec || typeof spec !== 'object' || spec instanceof Date || spec._bsontype) return spec;
+  if (Array.isArray(spec)) return spec.map((value) => expression(value, doc));
   const [[op, arg]] = Object.entries(spec);
+  if (!op.startsWith('$')) return Object.fromEntries(Object.entries(spec).map(([key, value]) => [key, expression(value, doc)]));
   if (op === '$dateTrunc') {
     const date = new Date(expression(arg.date, doc));
     date.setUTCHours(0, 0, 0, 0);
@@ -31,6 +34,18 @@ function expression(spec, doc) {
     return date;
   }
   if (op === '$toDecimal' || op === '$toLong') return BigInt(expression(arg, doc));
+  if (op === '$toDouble') return Number(expression(arg, doc));
+  if (op === '$trunc') return Math.trunc(expression(arg, doc));
+  if (op === '$type') {
+    const value = expression(arg, doc);
+    if (value === undefined) return 'missing';
+    if (value === null) return 'null';
+    if (value instanceof Date) return 'date';
+    if (value?._bsontype === 'ObjectId') return 'objectId';
+    if (typeof value === 'boolean') return 'bool';
+    if (typeof value === 'number') return 'double';
+    return typeof value;
+  }
   if (op === '$cond') return expression(expression(arg[0], doc) ? arg[1] : arg[2], doc);
   if (op === '$switch') {
     const matched = arg.branches.find((branch) => expression(branch.case, doc));
@@ -42,10 +57,16 @@ function expression(spec, doc) {
   switch (op) {
     case '$ifNull': return a ?? b;
     case '$arrayElemAt': return a?.[b];
-    case '$eq': return compare(a, b) === 0;
+    case '$eq': return comparable(a) === comparable(b) ||
+      (['number', 'bigint'].includes(typeof a) && ['number', 'bigint'].includes(typeof b) && compare(a, b) === 0);
+    case '$ne': return !expression({ $eq: arg }, doc);
     case '$gte': return compare(a, b) >= 0;
     case '$gt': return compare(a, b) > 0;
+    case '$lt': return compare(a, b) < 0;
+    case '$lte': return compare(a, b) <= 0;
     case '$and': return values.every(Boolean);
+    case '$or': return values.some(Boolean);
+    case '$multiply': return BigInt(a) * BigInt(b);
     case '$subtract': return BigInt(a) - BigInt(b);
     case '$max': return compare(a, b) >= 0 ? a : b;
     case '$min': return compare(a, b) <= 0 ? a : b;
@@ -55,8 +76,9 @@ function expression(spec, doc) {
 
 function project(doc, fields) {
   const result = { _id: doc._id };
-  for (const path of Object.keys(fields)) {
-    const value = read(doc, path);
+  for (const [path, rule] of Object.entries(fields)) {
+    if (rule === 0) continue;
+    const value = rule === 1 ? read(doc, path) : expression(rule, doc);
     if (value === undefined) continue;
     const [key, ...rest] = path.split('.');
     if (rest.length) result[key] = { ...result[key], [rest[0]]: value };
@@ -67,11 +89,17 @@ function project(doc, fields) {
 
 function matches(doc, filter) {
   return Object.entries(filter).every(([path, condition]) => {
+    if (path === '$or') return condition.some((branch) => matches(doc, branch));
     const value = read(doc, path);
+    if (condition instanceof RegExp) return typeof value === 'string' && condition.test(value);
+    if (condition?._bsontype === 'ObjectId') return compare(value, condition) === 0;
     if (!condition || typeof condition !== 'object') return compare(value, condition) === 0;
     return Object.entries(condition).every(([op, operand]) => {
       if (op === '$exists') return (value !== undefined) === operand;
+      if (op === '$in') return operand.some((candidate) => compare(value, candidate) === 0);
+      if (op === '$ne') return compare(value, operand) !== 0;
       if (op === '$gte') return compare(value, operand) >= 0;
+      if (op === '$gt') return compare(value, operand) > 0;
       if (op === '$lt') return compare(value, operand) < 0;
       throw new Error('Unsupported test filter: ' + op);
     });
@@ -105,6 +133,11 @@ function runAnalyticsPipeline(rows, stages, collections) {
     switch (op) {
       case '$match': return current.filter((doc) => matches(doc, spec));
       case '$project': return current.map((doc) => project(doc, spec));
+      case '$unset': return current.map((doc) => {
+        const result = { ...doc };
+        for (const field of Array.isArray(spec) ? spec : [spec]) delete result[field];
+        return result;
+      });
       case '$set':
         return current.map((doc) => ({
           ...doc,
@@ -136,6 +169,7 @@ function runAnalyticsPipeline(rows, stages, collections) {
           return 0;
         });
       case '$limit': return current.slice(0, spec);
+      case '$skip': return current.slice(spec);
       case '$count': return current.length ? [{ [spec]: current.length }] : [];
       case '$facet':
         return [Object.fromEntries(Object.entries(spec).map(([key, pipeline]) =>

@@ -233,3 +233,50 @@ img {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Inventory keeps modal and directory spacing scoped to its workspace. */
+.inventory-workspace dialog {
+  border-radius: 1rem;
+  max-width: 58rem;
+}
+.inventory-workspace dialog > div:last-child {
+  padding: 1rem;
+}
+.inventory-workspace dialog section h3 {
+  font-size: 0.875rem;
+}
+.inventory-workspace .inventory-focus-heading:focus-visible {
+  outline: none;
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 0.25em;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .inventory-workspace button,
+  .inventory-workspace summary {
+    transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+  }
+  .inventory-workspace details[open] > div {
+    animation: inventory-reveal 140ms ease-out;
+  }
+  @keyframes inventory-reveal {
+    from { opacity: 0; transform: translateY(-2px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+}
+@media (min-width: 640px) {
+  .inventory-workspace dialog > div:last-child {
+    padding: 1.5rem;
+  }
+}
+
+.inventory-workspace :is(h2, h3)[tabindex="-1"] {
+  scroll-margin-top: 7rem;
+}
+.inventory-workspace :is(h2, h3)[tabindex="-1"]:focus-visible {
+  outline: none;
+  text-decoration: underline 2px var(--color-accent);
+  text-underline-offset: 0.25em;
+}
+.inventory-workspace :is(button, input, select, summary) {
+  scroll-margin-top: 7rem;
+}

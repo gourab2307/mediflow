@@ -34,27 +34,38 @@ docker exec mediflow-integration-mongo mongosh --quiet --host 127.0.0.1 --port 3
 
 ## Run the tests
 
-Run the isolated billing tests at any time. They use in-memory fixtures and no database.
+Run the isolated server tests at any time. They use in-memory fixtures and no database.
 
 ```sh
-node --test server/test/billing.isolated.test.js server/test/billing-pdf.isolated.test.js
+node --test server/test/*.isolated.test.js
 ```
 
-After the replica-set readiness check prints `true`, run either real integration suite:
+After the replica-set readiness check prints `true`, run all three integration suites:
 
 ```sh
-MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test server/test/patient-archive.integration.test.js
-MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test server/test/billing.integration.test.js
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test \
+  server/test/inventory.integration.test.js \
+  server/test/billing.integration.test.js \
+  server/test/patient-archive.integration.test.js
 ```
 
-Stop the disposable container when finished:
+To run just the inventory suite:
 
 ```sh
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test server/test/inventory.integration.test.js
+```
+
+After the tests finish, check that the database count is zero and stop the
+disposable container:
+
+```sh
+docker exec mediflow-integration-mongo mongosh --quiet --host 127.0.0.1 --port 37017 \
+  --eval 'db.adminCommand({listDatabases:1,nameOnly:true,filter:{name:/^mediflow_integration_/}}).databases.length'
 docker stop mediflow-integration-mongo
 ```
 
 The integration suites skip by default. When enabled they connect only to
-`127.0.0.1:37017` and requires the replica set named `mediflow-integration`.
+`127.0.0.1:37017` and require the replica set named `mediflow-integration`.
 Each run creates a randomly named `mediflow_integration_...` database and drops
 that database during teardown. The test harness bypasses the application's
 normal startup and dotenv loading. It supplies its own JWT signing key and uses
@@ -84,3 +95,13 @@ financial writes. A test gate pauses one PDF request after its MongoDB snapshot
 has been read. A second payment commits while the request waits. The pending
 download contains the earlier balance and payment history, and a fresh download
 contains the updated values and both receipts.
+
+The inventory suite runs the production HTTP routes and aggregation pipelines.
+Test gates coordinate overlapping transactions so either request can win.
+Each order runs three times with fresh fixtures. Identical retries run three
+times as well. Every race checks item and supplier counters, operation and
+movement counts, and reconciles the receipt and movement ledger to the final
+batch quantities. Scoped MongoDB collection validators force write failures to
+check rollback. A fixed UTC clock keeps expiry tests reproducible. Some dummy
+records are edited directly in the disposable database to represent historical
+dates and malformed legacy data.
