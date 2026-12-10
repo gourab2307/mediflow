@@ -2,6 +2,7 @@ const PDFDocument = require('pdfkit');
 const { setImmediate: yieldTurn } = require('node:timers/promises');
 const { AnalyticsError } = require('../analytics/common');
 const { MAX_REPORT_ROWS, MAX_CELL_BYTES, sizeError } = require('./reportDocument');
+const { issuerPdfFields } = require('../settings/hospitalIssuer');
 
 const MAX_PDF_PAGES = 160;
 const MAX_PDF_BYTES = 8 * 1024 * 1024;
@@ -86,7 +87,7 @@ function pdfLimit() {
   return new AnalyticsError(413, 'The report exceeds the PDF page, row or byte limits. Choose a shorter range or export CSV.');
 }
 
-function createLayout(doc, report, maxPages) {
+function createLayout(doc, report, maxPages, issuer) {
   let y = 0;
   let pageNumber = 0;
   const style = (size, bold, color) => doc.font(bold ? 'Helvetica-Bold' : 'Helvetica').fontSize(size).fillColor(color);
@@ -120,6 +121,17 @@ function createLayout(doc, report, maxPages) {
     y += 14;
     write(pdfText('Effective UTC: ' + report.start + ' to ' + report.end + ' (exclusive end)'), left, y, width, { size: 8, color: muted });
     y += 21;
+    const contact = issuerPdfFields(issuer);
+    if (contact.length > 1 || contact[0][1] !== 'MediFlow') {
+      for (const [label, value] of contact) {
+        const line = label + ': ' + value;
+        const height = measure(line, width, 9) + 3;
+        if (y + height > bottom) page();
+        write(line, left, y, width, { size: 9, color: muted });
+        y += height;
+      }
+      y += 10;
+    }
     write('Report summary', left, y, width, { size: 13, bold: true });
     y += 20;
     const cards = (summaries[report.type] ?? []).flatMap(([title, key, name]) => {
@@ -240,7 +252,7 @@ function createLayout(doc, report, maxPages) {
   return { page, cover, chart, table };
 }
 
-async function renderReportPdf(report, check = () => {}, { maxPages = MAX_PDF_PAGES, maxBytes = MAX_PDF_BYTES } = {}) {
+async function renderReportPdf(report, check = () => {}, { maxPages = MAX_PDF_PAGES, maxBytes = MAX_PDF_BYTES, issuer } = {}) {
   check();
   const doc = new PDFDocument({
     size: 'A4', margin: 0, autoFirstPage: false,
@@ -262,7 +274,7 @@ async function renderReportPdf(report, check = () => {}, { maxPages = MAX_PDF_PA
   // The stream can fail while the cooperative layout is between turns.
   output.catch(() => {});
   try {
-    const layout = createLayout(doc, report, maxPages);
+    const layout = createLayout(doc, report, maxPages, issuer);
     layout.page();
     layout.cover();
     layout.chart();

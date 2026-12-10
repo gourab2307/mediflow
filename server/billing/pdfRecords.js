@@ -20,7 +20,7 @@ async function readInvoicePdf(invoiceId) {
       $project: {
         ...snapshotFields,
         'snapshot.doctorName': 1,
-        issuedAt: 1, status: 1, totalAmountPaise: 1,
+        issuedAt: 1, status: 1, totalAmountPaise: 1, issuedByName: 1, issuerSnapshot: 1,
         lineItems: {
           $slice: [{
             $map: {
@@ -52,7 +52,7 @@ async function readInvoicePdf(invoiceId) {
 async function readReceiptPdf(invoiceId, paymentId) {
   const [invoice] = await Invoice.aggregate([
     { $match: { _id: invoiceId } },
-    { $project: snapshotFields },
+    { $project: { ...snapshotFields, issuerSnapshot: 1 } },
     {
       $lookup: {
         from: Payment.collection.name,
@@ -65,6 +65,7 @@ async function readReceiptPdf(invoiceId, paymentId) {
             $project: {
               _id: 0, receiptNumber: 1, paymentDate: 1, amountPaise: 1,
               currency: 1, method: 1, status: 1, transactionReference: 1, remarks: 1, recordedBy: 1,
+              recordedByName: 1, issuerSnapshot: 1,
             },
           },
           {

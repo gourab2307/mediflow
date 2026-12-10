@@ -7,7 +7,7 @@ const actions = Object.freeze({
   Billing: Object.freeze({ InvoiceIssue: 'Invoice issued', InvoiceVoid: 'Invoice voided', PaymentRecord: 'Payment recorded' }),
   Inventory: Object.freeze({ Quarantine: 'Inventory batch quarantined', Release: 'Inventory batch released',
     Receipt: 'Stock received', Issue: 'Stock issued', Adjustment: 'Stock adjusted', Disposal: 'Stock disposed', ItemCreate: 'Inventory item created', ItemUpdate: 'Inventory item updated', ItemArchive: 'Inventory item archived', ItemReactivate: 'Inventory item reactivated', SupplierCreate: 'Supplier created', SupplierUpdate: 'Supplier updated', SupplierArchive: 'Supplier archived', SupplierReactivate: 'Supplier reactivated' }),
-  Administration: Object.freeze({ UserUpdate: 'User account updated' }),
+  Administration: Object.freeze({ UserUpdate: 'User account updated', ProfileUpdate: 'Administrator profile updated', PasswordChange: 'Administrator password changed', HospitalSettingsUpdate: 'Hospital settings updated' }),
 });
 
 const entities = Object.freeze({
@@ -17,7 +17,7 @@ const entities = Object.freeze({
   Clinical: Object.freeze(['Doctor', 'Department']),
   Billing: Object.freeze(['Invoice', 'Payment']),
   Inventory: Object.freeze(['InventoryBatch', 'InventoryItem', 'InventoryOperation', 'StockMovement', 'Supplier']),
-  Administration: Object.freeze(['User']),
+  Administration: Object.freeze(['User', 'HospitalSettings']),
 });
 
 module.exports = { actions, entities };

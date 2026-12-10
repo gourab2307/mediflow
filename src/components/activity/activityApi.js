@@ -12,7 +12,7 @@ export const activityActions = {
   Clinical: ['DoctorCreate', 'DoctorUpdate', 'DoctorDeactivate', 'DoctorReactivate', 'DepartmentCreate', 'DepartmentUpdate', 'DepartmentDeactivate', 'DepartmentReactivate'],
   Billing: ['InvoiceIssue', 'InvoiceVoid', 'PaymentRecord'],
   Inventory: ['ItemCreate', 'ItemUpdate', 'ItemArchive', 'ItemReactivate', 'SupplierCreate', 'SupplierUpdate', 'SupplierArchive', 'SupplierReactivate', 'Quarantine', 'Release', 'Receipt', 'Issue', 'Adjustment', 'Disposal'],
-  Administration: ['UserUpdate'],
+  Administration: ['UserUpdate', 'ProfileUpdate', 'PasswordChange', 'HospitalSettingsUpdate'],
 };
 
 export function utcDateError(from, to) {

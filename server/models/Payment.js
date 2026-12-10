@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { issuerSnapshotSchema } = require('../settings/hospitalIssuer');
 
 const paymentSchema = new mongoose.Schema(
   {
@@ -57,6 +58,8 @@ const paymentSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    recordedByName: { type: String, trim: true, maxlength: 120, immutable: true },
+    issuerSnapshot: { type: issuerSnapshotSchema, immutable: true },
     remarks: {
       type: String,
       trim: true,

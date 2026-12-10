@@ -6,6 +6,7 @@ const { reportRegistry } = require('./reportRegistry');
 const { createReportDocument } = require('./reportDocument');
 const { renderReportPdf } = require('./reportPdf');
 const { renderCsv } = require('./reportCsv');
+const { readHospitalIssuer } = require('../settings/hospitalIssuer');
 
 const MAX_CONCURRENT_EXPORTS = 3;
 const EXPORT_BUDGET_MS = 20000;
@@ -40,14 +41,16 @@ function registerReportDownloads(router) {
         return work;
       }, { signal: disconnected.signal, milliseconds: EXPORT_BUDGET_MS });
       async function generate(budget) {
-        const data = await mongoose.connection.transaction(async (session) => {
+        const { data, issuer } = await mongoose.connection.transaction(async (session) => {
           budget.check();
           const data = await definition.service(range, session, { now, budget });
           budget.check();
-          return data;
+          const issuer = format === 'pdf' ? await readHospitalIssuer(session) : null;
+          budget.check();
+          return { data, issuer };
         }, snapshotOptions);
         const document = createReportDocument(definition, data, range, now, () => budget.check());
-        return format === 'pdf' ? renderReportPdf(document, () => budget.check()) : renderCsv(document, () => budget.check());
+        return format === 'pdf' ? renderReportPdf(document, () => budget.check(), { issuer }) : renderCsv(document, () => budget.check());
       }
       if (res.destroyed) return;
       res.status(200).set({

@@ -17,6 +17,12 @@ function getPatientTokenVersion(user) {
   return patientTokenVersion;
 }
 
+function getAuthTokenVersion(user) {
+  const { authTokenVersion = 0 } = user;
+  if (user.errors?.authTokenVersion || !Number.isSafeInteger(authTokenVersion) || authTokenVersion < 0) return undefined;
+  return authTokenVersion;
+}
+
 // Verify JWT and authenticate the user
 async function protect(req, res, next) {
   try {
@@ -50,6 +56,12 @@ async function protect(req, res, next) {
         success: false,
         message: 'Your account has been deactivated. Please contact the hospital administrator.',
       });
+    }
+
+    const currentAuthVersion = getAuthTokenVersion(user);
+    const tokenAuthVersion = decoded.authTokenVersion === undefined ? 0 : decoded.authTokenVersion;
+    if (currentAuthVersion === undefined || tokenAuthVersion !== currentAuthVersion) {
+      return res.status(401).json({ success: false, message: 'Invalid or expired authentication token.' });
     }
 
     if (user.role === 'patient') {
@@ -89,4 +101,4 @@ function authorize(...roles) {
   };
 }
 
-module.exports = { protect, authorize, getPatientTokenVersion };
+module.exports = { protect, authorize, getPatientTokenVersion, getAuthTokenVersion };

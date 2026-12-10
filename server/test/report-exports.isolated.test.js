@@ -6,6 +6,7 @@ const jwt = require('jsonwebtoken');
 const { randomBytes } = require('node:crypto');
 const User = require('../models/User');
 const Patient = require('../models/Patient');
+const HospitalSettings = require('../models/HospitalSettings');
 const router = require('../routes/analytics');
 const { readDateRange } = require('../analytics/dateRange');
 const { reportRegistry } = require('../reporting/reportRegistry');
@@ -114,6 +115,7 @@ test('all export routes authenticate before reading and attach only complete CSV
     return callback({});
   });
   mockAggregations(t, {});
+  t.mock.method(HospitalSettings, 'findById', () => ({ lean() { return this; }, session: async () => null }));
   const server = express().use(router).listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   t.after(() => new Promise((resolve) => server.close(resolve)));

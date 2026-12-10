@@ -5,7 +5,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Patient = require('../models/Patient');
 const mongoose = require('mongoose');
-const { getPatientTokenVersion } = require('../middleware/authMiddleware');
+const { getPatientTokenVersion, getAuthTokenVersion } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
@@ -195,7 +195,9 @@ router.post('/login', async (req, res) => {
       });
     }
 
-    const payload = { sub: user._id.toString(), role: user.role };
+    const authTokenVersion = getAuthTokenVersion(user);
+    if (authTokenVersion === undefined) throw new Error('Invalid authentication token version.');
+    const payload = { sub: user._id.toString(), role: user.role, authTokenVersion };
 
     if (user.role === 'patient') {
       const patientTokenVersion = getPatientTokenVersion(user);

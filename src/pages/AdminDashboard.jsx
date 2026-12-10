@@ -1,5 +1,5 @@
 
-import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import PatientManagement from '../components/PatientManagement.jsx';
@@ -36,6 +36,7 @@ const BillingManagement = lazy(() => import('../components/BillingManagement.jsx
 const AnalyticsManagement = lazy(() => import('../components/AnalyticsManagement.jsx'));
 const InventoryManagement = lazy(() => import('../components/InventoryManagement.jsx'));
 const ActivityLogsManagement = lazy(() => import('../components/ActivityLogsManagement.jsx'));
+const SettingsManagement = lazy(() => import('../components/SettingsManagement.jsx'));
 
 const desktopQuery = '(min-width: 768px)';
 const isDesktop = () => window.matchMedia(desktopQuery).matches;
@@ -75,6 +76,16 @@ function AdminDashboard() {
     };
   }, [desktop, mobileOpen]);
   const [activePage, setActivePage] = useState('Overview');
+  const settingsGuard = useRef(null);
+  const registerSettingsGuard = useCallback((guard) => {
+    settingsGuard.current = guard;
+    return () => { if (settingsGuard.current === guard) settingsGuard.current = null; };
+  }, []);
+  function navigatePage(page) {
+    if (page === activePage) return;
+    if (settingsGuard.current?.() && !window.confirm('Discard unsaved settings changes?')) return;
+    setActivePage(page);
+  }
 
   const navigation = [
     {
@@ -203,7 +214,7 @@ function AdminDashboard() {
                     <button
                       key={item.name}
                       onClick={() => {
-                        setActivePage(item.name);
+                        navigatePage(item.name);
                         setMobileOpen(false);
                       }}
                       title={!sidebarOpen ? item.name : undefined}
@@ -329,7 +340,7 @@ function AdminDashboard() {
             <div className="hidden items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2 @3xl:flex">
               <ShieldCheck size={18} className="text-mf-accent" />
               <span className="text-xs font-semibold text-mf-accent">
-                Admin
+                  <span className="block max-w-32 truncate">{user?.name || 'Admin'}</span>
               </span>
             </div>
           </div>
@@ -357,7 +368,7 @@ function AdminDashboard() {
                 </div>
 
                 <button
-                  onClick={() => setActivePage('Patients')}
+                  onClick={() => navigatePage('Patients')}
                   className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent shadow-lg shadow-teal-900/10 transition hover:bg-mf-accent-hover"
                 >
                   <Plus size={19} />
@@ -453,7 +464,7 @@ function AdminDashboard() {
                       return (
                         <button
                           key={action.name}
-                          onClick={() => setActivePage(action.target)}
+                          onClick={() => navigatePage(action.target)}
                           className="flex w-full items-center justify-between rounded-xl border border-mf-border p-3 text-left transition hover:border-mf-accent hover:bg-mf-soft"
                         >
                           <span className="flex items-center gap-3 text-sm font-medium">
@@ -490,7 +501,7 @@ function AdminDashboard() {
                   </div>
 
                   <button
-                    onClick={() => setActivePage('Patients')}
+                    onClick={() => navigatePage('Patients')}
                     className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
                   >
                     Manage patients
@@ -523,6 +534,10 @@ function AdminDashboard() {
   <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading activity logs…</p>}>
     <ActivityLogsManagement />
   </Suspense>
+) : activePage === 'Settings' ? (
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading settings…</p>}>
+    <SettingsManagement registerGuard={registerSettingsGuard} />
+  </Suspense>
 ) : (  
 
             <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-mf-border bg-mf-surface p-8 text-center">
@@ -537,7 +552,7 @@ function AdminDashboard() {
               </p>
 
               <button
-                onClick={() => setActivePage('Overview')}
+                onClick={() => navigatePage('Overview')}
                 className="mt-6 flex items-center gap-2 text-sm font-semibold text-mf-accent"
               >
                 Back to Overview

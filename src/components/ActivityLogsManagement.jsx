@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Activity, BarChart3, CalendarDays, ClipboardList, CreditCard, Package, RefreshCw,
+import { Activity, CalendarDays, ClipboardList, CreditCard, Package, RefreshCw, Settings,
   RotateCcw, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Button, Empty, Field, InlineError, Loading, Pager } from './billing/BillingUi.jsx';
@@ -8,13 +8,14 @@ import { useInventoryRead } from './inventory/inventoryApi.js';
 import { activityActions, activityModules, activityRequest, utcDateError } from './activity/activityApi.js';
 
 const icons = { Authentication: ShieldCheck, Patient: UserRound, Appointment: CalendarDays,
-  Clinical: Stethoscope, Billing: CreditCard, Inventory: Package, Administration: BarChart3 };
+  Clinical: Stethoscope, Billing: CreditCard, Inventory: Package, Administration: Settings };
 const tones = { Authentication: 'bg-mf-violet-soft text-mf-violet', Patient: 'bg-mf-accent-soft text-mf-accent',
   Appointment: 'bg-mf-info-soft text-mf-info', Clinical: 'bg-mf-success-soft text-mf-success',
   Billing: 'bg-mf-warn-soft text-mf-warn', Inventory: 'bg-mf-info-soft text-mf-info',
-  Administration: 'bg-mf-soft text-mf-muted' };
+  Administration: 'bg-mf-violet-soft text-mf-violet' };
 const blank = { search: '', module: '', action: '', role: '', from: '', to: '', page: 1, limit: 10 };
-const actionLabel = (value) => value.replace(/([a-z])([A-Z])/g, '$1 $2');
+const actionLabel = (value) => ({ ProfileUpdate: 'Profile updated', PasswordChange: 'Password changed',
+  HospitalSettingsUpdate: 'Hospital information updated', UserUpdate: 'User account updated' })[value] ?? value.replace(/([a-z])([A-Z])/g, '$1 $2');
 
 function ActivityRow({ row }) {
   const Icon = icons[row.module] ?? Activity;

@@ -13,6 +13,13 @@ test('UTC date range validates calendar days and order', () => {
   assert.match(utcDateError('2026-03-01', '2026-02-28'), /on or before/);
 });
 
+test('Settings audit actions remain inspectable in the existing Activity Logs feed', () => {
+  for (const action of ['ProfileUpdate', 'PasswordChange', 'HospitalSettingsUpdate']) {
+    assert.equal(validActivityPage({ ...page, data: [{ ...row, module: 'Administration', action,
+      summary: 'Administrator settings changed' }] }), true);
+  }
+});
+
 test('authenticated read sends only server filters and accepts safe merged records', async (t) => {
   t.mock.method(globalThis, 'fetch', async (url, options) => {
     assert.equal(new URL(url).pathname, '/api/activity-logs');

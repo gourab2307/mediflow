@@ -46,6 +46,10 @@ const userSchema = new mongoose.Schema(
         message: 'Patient token version must be a safe integer.',
       },
     },
+    authTokenVersion: {
+      type: Number, required: true, default: 0, cast: false, min: 0,
+      validate: { validator: Number.isSafeInteger, message: 'Authentication token version must be a safe integer.' },
+    },
   },
   {
     timestamps: true,

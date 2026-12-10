@@ -11,6 +11,7 @@ const number = new Intl.NumberFormat('en-IN');
 const date = new Intl.DateTimeFormat('en-IN', {
   year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
 });
+const { issuerPdfFields, pdfIssuerText, hasConfiguredIssuer } = require('../settings/hospitalIssuer');
 const unsupportedGlyph = /[^\n\x20-\x7e\u00a0-\u00ffƒ–—‘’‚“”„†‡•…€‰‹›ˆ™Œœ˜ŠšŸŽž]/u;
 
 class UnsupportedPdfTextError extends Error {
@@ -158,6 +159,8 @@ function createLayout(doc, title, identifier, generatedAt) {
 function layoutInvoice(doc, invoice, payments, generatedAt) {
   const layout = createLayout(doc, 'Invoice', text(invoice.invoiceNumber), generatedAt);
   layout.fields([
+    ...(hasConfiguredIssuer(invoice.issuerSnapshot) ? issuerPdfFields(invoice.issuerSnapshot) : []),
+    ...(invoice.issuedByName ? [['Issued by', pdfIssuerText(invoice.issuedByName)]] : []),
     ['Issued (UTC)', day(invoice.issuedAt)],
     ['Appointment (UTC)', day(invoice.snapshot.appointmentDate)],
     ['Patient', text(invoice.snapshot.patientName, 'patient name')],
@@ -197,6 +200,8 @@ function layoutInvoice(doc, invoice, payments, generatedAt) {
 function layoutReceipt(doc, invoice, payment, generatedAt) {
   const layout = createLayout(doc, 'Payment receipt', text(payment.receiptNumber), generatedAt);
   layout.fields([
+    ...(hasConfiguredIssuer(payment.issuerSnapshot ?? invoice.issuerSnapshot) ?
+      issuerPdfFields(payment.issuerSnapshot ?? invoice.issuerSnapshot) : []),
     ['Invoice number', text(invoice.invoiceNumber)],
     ['Patient', text(invoice.snapshot.patientName, 'patient name')],
     ['Department', text(invoice.snapshot.departmentName, 'department name')],
@@ -204,7 +209,8 @@ function layoutReceipt(doc, invoice, payment, generatedAt) {
     ['Payment date (UTC)', day(payment.paymentDate)],
     ['Payment method', text(payment.method)],
     ['Payment status', text(payment.status)],
-    ['Recorded by', payment.recorder?.name ? text(payment.recorder.name) : 'Unavailable'],
+    ['Recorded by', payment.recordedByName ? pdfIssuerText(payment.recordedByName) :
+      payment.recorder?.name ? text(payment.recorder.name) : 'Unavailable'],
     ...payment.transactionReference ? [['Transaction reference', text(payment.transactionReference)]] : [],
   ]);
   layout.table(null, [

@@ -16,6 +16,7 @@ const Department = require('../models/Department');
 const User = require('../models/User');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
+const { readHospitalIssuer } = require('../settings/hospitalIssuer');
 
 const router = express.Router();
 const MAX_PAISE = Number.MAX_SAFE_INTEGER;
@@ -108,7 +109,9 @@ async function insertInvoice(fields, actor) {
     const invoiceNumber = 'INV-' + date + '-' + randomUUID().replaceAll('-', '').toUpperCase();
     try {
       return await mongoose.connection.transaction(async (session) => {
-        const [invoice] = await Invoice.create([{ ...fields, invoiceNumber, issuedAt }], { session });
+        const issuerSnapshot = await readHospitalIssuer(session);
+        const [invoice] = await Invoice.create([{ ...fields, invoiceNumber, issuedAt,
+          issuedByName: actor.name, issuerSnapshot }], { session });
         await recordMutation(actor, 'Billing', 'InvoiceIssue', 'Invoice', invoice._id, session);
         return invoice;
       }, TRANSACTION_OPTIONS);
@@ -409,6 +412,8 @@ async function transactPayment(invoiceId, details, admin, now, receiptNumber, se
     receiptNumber,
     paymentDate: details.paymentDate ?? now,
     recordedBy: admin._id,
+    recordedByName: admin.name,
+    issuerSnapshot: await readHospitalIssuer(session),
   }], { session });
   await recordMutation(admin, 'Billing', 'PaymentRecord', 'Payment', payment._id, session);
   return {

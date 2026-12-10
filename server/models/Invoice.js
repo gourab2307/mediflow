@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const { issuerSnapshotSchema } = require('../settings/hospitalIssuer');
 
 const safeIntegerPaise = {
   validator: Number.isSafeInteger,
@@ -86,6 +87,8 @@ const invoiceSchema = new mongoose.Schema(
       ref: 'User',
       required: true,
     },
+    issuedByName: { type: String, trim: true, maxlength: 120, immutable: true },
+    issuerSnapshot: { type: issuerSnapshotSchema, immutable: true },
     snapshot: {
       type: invoiceSnapshotSchema,
       required: true,

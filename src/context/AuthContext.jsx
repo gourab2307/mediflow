@@ -1,5 +1,5 @@
 
-import { createContext, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useState } from 'react';
 
 const AuthContext = createContext(null);
 
@@ -18,21 +18,30 @@ export function AuthProvider({ children }) {
     () => localStorage.getItem('mediflow-token')
   );
 
-  function login(userData, jwtToken) {
+  const login = useCallback((userData, jwtToken) => {
     localStorage.setItem('mediflow-user', JSON.stringify(userData));
     localStorage.setItem('mediflow-token', jwtToken);
 
     setUser(userData);
     setToken(jwtToken);
-  }
+  }, []);
 
-  function logout() {
+  const logout = useCallback(() => {
     localStorage.removeItem('mediflow-user');
     localStorage.removeItem('mediflow-token');
 
     setUser(null);
     setToken(null);
-  }
+  }, []);
+
+  const updateUser = useCallback((changes) => {
+    setUser((current) => {
+      if (!current) return current;
+      const next = { ...current, name: changes.name, email: changes.email };
+      localStorage.setItem('mediflow-user', JSON.stringify(next));
+      return next;
+    });
+  }, []);
 
   const value = {
     user,
@@ -40,6 +49,7 @@ export function AuthProvider({ children }) {
     isAuthenticated: Boolean(user && token),
     login,
     logout,
+    updateUser,
   };
 
   return (
@@ -49,6 +59,8 @@ export function AuthProvider({ children }) {
   );
 }
 
+// Context consumers intentionally share this module with its provider.
+// eslint-disable-next-line react-refresh/only-export-components
 export function useAuth() {
   const context = useContext(AuthContext);
 
