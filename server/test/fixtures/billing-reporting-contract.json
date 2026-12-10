@@ -1,0 +1,164 @@
+{
+  "summary": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "totalBilledPaise": 2200,
+        "collectedOnIssuedInvoicesPaise": 1200,
+        "collectedOnVoidInvoicesPaise": 100,
+        "appliedToIssuedInvoicesPaise": 1200,
+        "totalOutstandingPaise": 1000,
+        "totalIssuedInvoices": 5,
+        "paidInvoices": 2,
+        "partiallyPaidInvoices": 1,
+        "unpaidInvoices": 2,
+        "voidInvoices": 1,
+        "totalCollectedPaise": 1300,
+        "unattributedCollectedPaise": 0,
+        "successfulPaymentCount": 5,
+        "collectionRatePercent": 54.55,
+        "eligibleCompletedAppointments": 0
+      }
+    }
+  },
+  "analytics": {
+    "status": 200,
+    "body": {
+      "success": true,
+      "data": {
+        "range": {
+          "from": "2026-01-01",
+          "to": "2026-01-02",
+          "interval": "daily",
+          "timezone": "UTC"
+        },
+        "trends": [
+          {
+            "period": "2026-01-01",
+            "billedPaise": 600,
+            "collectedPaise": 200
+          },
+          {
+            "period": "2026-01-02",
+            "billedPaise": 500,
+            "collectedPaise": 1000
+          }
+        ],
+        "invoiceStatusDistribution": [
+          {
+            "status": "Unpaid",
+            "count": 1
+          },
+          {
+            "status": "Partially Paid",
+            "count": 0
+          },
+          {
+            "status": "Paid",
+            "count": 2
+          },
+          {
+            "status": "Void",
+            "count": 1
+          }
+        ],
+        "paymentMethods": [
+          {
+            "method": "Cash",
+            "amountPaise": 200,
+            "transactionCount": 1
+          },
+          {
+            "method": "UPI",
+            "amountPaise": 300,
+            "transactionCount": 1
+          },
+          {
+            "method": "Card",
+            "amountPaise": 600,
+            "transactionCount": 1
+          },
+          {
+            "method": "Bank Transfer",
+            "amountPaise": 100,
+            "transactionCount": 1
+          }
+        ],
+        "billedByDepartment": {
+          "limit": 20,
+          "data": [
+            {
+              "departmentId": "00000000000000000000003c",
+              "departmentName": "Historical department",
+              "amountPaise": 600
+            },
+            {
+              "departmentId": "00000000000000000000003d",
+              "departmentName": "Historical department",
+              "amountPaise": 500
+            }
+          ],
+          "otherAmountPaise": 0
+        },
+        "collectedByDepartment": {
+          "limit": 20,
+          "data": [
+            {
+              "departmentId": "00000000000000000000003c",
+              "departmentName": "Historical department",
+              "amountPaise": 1200
+            }
+          ],
+          "otherAmountPaise": 0
+        },
+        "recentInvoices": [
+          {
+            "invoiceId": "000000000000000000000005",
+            "invoiceNumber": "DUMMY-INV-5",
+            "issuedAt": "2026-01-02T00:00:00.000Z",
+            "status": "Issued",
+            "departmentName": "Historical department",
+            "totalAmountPaise": 500,
+            "amountPaidPaise": 0,
+            "outstandingBalancePaise": 500,
+            "paymentStatus": "Unpaid"
+          },
+          {
+            "invoiceId": "000000000000000000000004",
+            "invoiceNumber": "DUMMY-INV-4",
+            "issuedAt": "2026-01-02T00:00:00.000Z",
+            "status": "Issued",
+            "departmentName": "Historical department",
+            "totalAmountPaise": 0,
+            "amountPaidPaise": 0,
+            "outstandingBalancePaise": 0,
+            "paymentStatus": "Paid"
+          }
+        ],
+        "recentPayments": [
+          {
+            "paymentId": "00000000000000000000000e",
+            "receiptNumber": "DUMMY-RECEIPT-14",
+            "invoiceId": "000000000000000000000003",
+            "invoiceNumber": "DUMMY-INV-3",
+            "invoiceStatus": "Void",
+            "amountPaise": 100,
+            "method": "Bank Transfer",
+            "paymentDate": "2026-01-02T00:00:00.000Z"
+          },
+          {
+            "paymentId": "00000000000000000000000d",
+            "receiptNumber": "DUMMY-RECEIPT-13",
+            "invoiceId": "000000000000000000000002",
+            "invoiceNumber": "DUMMY-INV-2",
+            "invoiceStatus": "Issued",
+            "amountPaise": 600,
+            "method": "Card",
+            "paymentDate": "2026-01-02T00:00:00.000Z"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -105,3 +105,111 @@ batch quantities. Scoped MongoDB collection validators force write failures to
 check rollback. A fixed UTC clock keeps expiry tests reproducible. Some dummy
 records are edited directly in the disposable database to represent historical
 dates and malformed legacy data.
+
+## Patient and Appointment analytics (Step 6C)
+
+Use the same dedicated container and explicit opt-in for the focused suite:
+
+```sh
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test server/test/analytics.integration.test.js
+```
+
+This suite verifies real aggregation pipelines, distinct completed-patient history,
+UTC boundaries, legacy/archived profiles, weekly/monthly buckets and read-only
+snapshot consistency. Test gates insert a synthetic record between aggregate
+queries. The pending response sees its original population and a fresh response
+sees the newly committed record. Fixture writes are confined to the harness-owned
+random database. Without explicit opt-in the parent integration test skips.
+
+
+The Analytics suite also verifies Step 6D Clinical activity. It checks actual
+Doctor/User directory joins, inactive and dangling historical attribution,
+appointment department independence from current doctor department, global versus
+per-group patient distinct counts, top-20 rankings and exact Other counts. A
+concurrent transaction changes professional display names/statuses and inserts a
+new appointment between response queries to verify one consistent snapshot.
+The pending response retains its original names/counts and the next request sees
+the newly committed data. All writes remain inside the disposable database.
+
+
+## Financial and Inventory Analytics (Step 6E)
+
+Run the complete four-suite command after the dedicated replica set is ready:
+
+```sh
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test \
+  server/test/analytics.integration.test.js \
+  server/test/billing.integration.test.js \
+  server/test/inventory.integration.test.js \
+  server/test/patient-archive.integration.test.js
+```
+
+The Analytics suite verifies authoritative Billing reconciliation and Inventory
+acquisition valuation using controlled synthetic fixtures. Real payment and stock
+issue API requests commit between report queries to verify snapshot consistency.
+It also checks exact monetary limits and omitted ranking totals beyond 20 groups.
+Each suite owns a separate randomly named database. All must be cleaned before
+stopping the dedicated container. Existing management contracts have additional
+complete JSON golden fixtures under `server/test/fixtures/`, captured from original
+source using reusable synthetic records. They contain no live information.
+
+
+## Centralized Overview (Step 6F)
+
+The same complete four-suite command above verifies shared helper compatibility.
+The Analytics suite compares Overview with all five domain endpoints, observes
+19 sequential aggregate commands sharing one session/signal, and verifies snapshot
+consistency during real payment and stock API commits and concurrent patient,
+appointment and directory changes. A separate case verifies top-five department
+rankings and that reads do not mutate financial or stock records.
+
+`analytics-overview.isolated.test.js` verifies actual expression calculations and
+compact composition. Resource tests use short injected test deadlines to verify
+cancellation, safe 503 responses and a request-local aggregation cap across simulated
+callback retries. The production Overview deadline is 15 seconds; ordinary domain
+requests retain existing behavior. See `server/analytics/overview-api.md` for resource
+limits, cleanup caveats and the complete synthetic response.
+
+
+## Performance and hardening (Step 6G)
+
+`analytics.performance.test.js` skips by default. Explicit benchmark AND MongoDB
+opt-in are required. It reuses the same guarded loopback replica set and random
+disposable database harness; it cannot select the development database. Benchmark
+output is written only under `/tmp/mediflow-6g-...`. No fixture arrays or large
+raw reports are committed.
+
+```sh
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 MEDIFLOW_RUN_ANALYTICS_BENCHMARK=1 node --test server/test/analytics.performance.test.js
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 MEDIFLOW_RUN_ANALYTICS_BENCHMARK=1 MEDIFLOW_ANALYTICS_BENCH_PHASE=optimized node --test server/test/analytics.performance.test.js
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 MEDIFLOW_RUN_ANALYTICS_BENCHMARK=1 MEDIFLOW_ANALYTICS_BENCH_PHASE=current-schema MEDIFLOW_ANALYTICS_BENCH_DEFAULT_ONLY=1 node --test server/test/analytics.performance.test.js
+```
+
+The default benchmark records existing-index and temporary-candidate phases. The
+optimized phase reads its candidate selections; current-schema measures final code
+without those additions. `MEDIFLOW_ANALYTICS_BENCH_SCENARIOS=small` can restrict a
+repeat. All six endpoints get one warm-up and five measured requests per range.
+See `server/analytics/performance-verification.md` for actual results and caveats.
+
+The isolated hardening sweep checks authorization, malformed/repeated parameters,
+privacy, safe query timeout errors, combined snapshot equivalence, client signals
+and fixture invariants. Real Analytics integration cases verify patient reactivation
+snapshot consistency, actual MongoDB maxTimeMS cancellation and ended sessions after
+client disconnect. The read-only stress pipeline exists only in its test fixture
+and uses a one-millisecond execution cap; production limits are unchanged.
+
+## CSV and PDF report exports (Steps 6J.1–6J.2)
+
+Run the focused isolated tests with
+`node --test server/test/report-exports.isolated.test.js`. With the dedicated
+local replica set running, enable the real report-export suite with
+`MEDIFLOW_RUN_MONGO_INTEGRATION=1 node --test server/test/report-exports.integration.test.js`.
+The suite uses the same disposable-database guard as the four Analytics, Billing,
+Inventory and patient-archive regression suites. It parses CSV downloads and checks PDF drawing streams,
+checks stable-fixture reconciliation and exercises authorization, concurrent
+snapshot reads, database execution limits and client disconnect cleanup. The PDF
+cases also cover unsupported font characters and exact Financial and Inventory
+values. Inspect PDF samples in a local viewer for visual layout verification.
+
+The endpoint and sample schema are documented in
+[the export API reference](../reporting/report-exports-api.md).

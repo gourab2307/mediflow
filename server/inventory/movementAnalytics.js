@@ -1,3 +1,4 @@
+const { readOptions } = require('../reporting/readBudget');
 const StockMovement = require('../models/StockMovement');
 const InventoryOperation = require('../models/InventoryOperation');
 const InventoryBatch = require('../models/InventoryBatch');
@@ -66,19 +67,33 @@ function valueGroup(id) {
   } };
 }
 
-function currentName(Model) {
+function currentName(Model, bounded = false) {
   return [
     { $lookup: {
       from: Model.collection.name, localField: '_id', foreignField: '_id', as: 'display',
-      pipeline: [{ $project: { name: 1 } }],
+      pipeline: [{ $project: { name: bounded ? { $cond: [{ $eq: [{ $type: '$name' }, 'string'] }, { $substrCP: ['$name', 0, 160] }, null] } : 1 } }],
     } },
     { $set: { currentName: { $arrayElemAt: ['$display.name', 0] } } },
     { $project: { _id: 1, currentName: 1, count: 1, amount: 1, invalidCount: 1 } },
   ];
 }
 
-function breakdown(Model, id) {
-  return [valueGroup(id), { $sort: { count: -1, _id: 1 } }, { $limit: BREAKDOWN_LIMIT }, ...currentName(Model)];
+function reportingReference(id, enabled) {
+  return enabled ? { $cond: [{ $eq: [{ $type: id }, 'objectId'] }, id, null] } : id;
+}
+function breakdown(Model, id, bounded = false) {
+  return [valueGroup(reportingReference(id, bounded)), { $sort: { count: -1, _id: 1 } }, { $limit: BREAKDOWN_LIMIT }, ...currentName(Model, bounded)];
+}
+function omittedStages(id) {
+  return [valueGroup(reportingReference(id, true)), { $sort: { count: -1, _id: 1 } }, { $skip: BREAKDOWN_LIMIT }, { $group: {
+    _id: null, count: { $sum: '$count' }, amount: { $sum: '$amount' }, invalidCount: { $sum: '$invalidCount' }, groups: { $sum: 1 },
+  } }];
+}
+function ranking(groups = [], omitted = [], rows = []) {
+  const other = omitted[0];
+  return { limit: BREAKDOWN_LIMIT, totalGroups: exactCount(groups[0]?.count),
+    returnedGroups: rows.length, omittedGroups: exactCount(other?.groups),
+    order: 'movement count descending, reference ascending', other: other ? acquisitionValue(other) : null };
 }
 
 function acquisitionValue(row = {}) {
@@ -115,42 +130,49 @@ function fillTrends(range, movements, operations) {
   });
 }
 
-async function movementAnalytics(range, session) {
+async function movementAnalytics(range, session, options = {}) {
   const recordedAt = { $gte: range.from, $lt: new Date(range.to.getTime() + DAY_MS) };
   const period = { $dateTrunc: { date: '$recordedAt', unit: range.unit, timezone: 'UTC' } };
   const type = (allowed) => ({ $cond: [{ $in: ['$type', allowed] }, '$type', 'Other'] });
+  const departmentRef = { $ifNull: ['$department', null] };
+  const supplierRef = { $ifNull: [{ $arrayElemAt: ['$receiptBatch.supplier', 0] }, null] };
+  const supplierStages = [{ $match: { type: 'Receipt' } }, { $lookup: {
+    from: InventoryBatch.collection.name, localField: 'batch', foreignField: '_id', as: 'receiptBatch',
+    pipeline: [{ $project: { supplier: 1 } }],
+  } }];
   const [movement = {}] = await StockMovement.aggregate([
     { $match: { recordedAt } },
     { $set: { movementCost, analyticsType: type(movementTypes) } },
     { $facet: {
       periods: [valueGroup({ period, type: '$analyticsType' })],
       types: [valueGroup('$analyticsType')],
-      departments: [{ $match: { type: 'Issue' } }, ...breakdown(Department, { $ifNull: ['$department', null] })],
-      suppliers: [
-        { $match: { type: 'Receipt' } },
-        { $lookup: {
-          from: InventoryBatch.collection.name, localField: 'batch', foreignField: '_id', as: 'receiptBatch',
-          pipeline: [{ $project: { supplier: 1 } }],
-        } },
-        ...breakdown(Supplier, { $ifNull: [{ $arrayElemAt: ['$receiptBatch.supplier', 0] }, null] }),
-      ],
-      recent: [
+      ...(options.compact ? {} : {
+        departments: [{ $match: { type: 'Issue' } }, ...breakdown(Department, departmentRef, options.reconcileBreakdowns)],
+        suppliers: [...supplierStages, ...breakdown(Supplier, supplierRef, options.reconcileBreakdowns)],
+      }),
+      ...(options.reconcileBreakdowns ? {
+        departmentGroups: [{ $match: { type: 'Issue' } }, valueGroup(reportingReference(departmentRef, true)), { $count: 'count' }],
+        departmentOmitted: [{ $match: { type: 'Issue' } }, ...omittedStages(departmentRef)],
+        supplierGroups: [...supplierStages, valueGroup(reportingReference(supplierRef, true)), { $count: 'count' }],
+        supplierOmitted: [...supplierStages, ...omittedStages(supplierRef)],
+      } : {}),
+      ...(options.aggregateOnly ? {} : { recent: [
         { $sort: { recordedAt: -1, _id: -1 } }, { $limit: range.recentLimit },
         { $project: { movementNumber: 1, operationId: 1, type: 1, item: 1, batch: 1, department: 1, recordedAt: 1, movementCost: 1 } },
-      ],
+      ] }),
     } },
-  ]).session(session).option({ maxTimeMS: 5000 });
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
   const [operations = {}] = await InventoryOperation.aggregate([
     { $match: { recordedAt } },
     { $facet: {
       periods: [{ $group: { _id: period, count: { $sum: 1 } } }],
       types: [{ $group: { _id: type(operationTypes), count: { $sum: 1 } } }],
-      recent: [
+      ...(options.aggregateOnly ? {} : { recent: [
         { $sort: { recordedAt: -1, _id: -1 } }, { $limit: range.recentLimit },
         { $project: { operationNumber: 1, type: 1, item: 1, recordedAt: 1, 'result.totalCostPaise': 1 } },
-      ],
+      ] }),
     } },
-  ]).session(session).option({ maxTimeMS: 5000 });
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
 
   const movementTotals = new Map((movement.types ?? []).map((row) => [row._id, row]));
   const operationTotals = new Map((operations.types ?? []).map((row) => [row._id, exactCount(row.count)]));
@@ -166,6 +188,7 @@ async function movementAnalytics(range, session) {
     receivedBySupplier: (movement.suppliers ?? []).map((row) => ({
       supplierId: row._id, currentName: row.currentName ?? null, ...acquisitionValue(row),
     })),
+    ...(options.reconcileBreakdowns ? { departmentRanking: ranking(movement.departmentGroups, movement.departmentOmitted, movement.departments), supplierRanking: ranking(movement.supplierGroups, movement.supplierOmitted, movement.suppliers) } : {}),
     recentMovements: (movement.recent ?? []).map(({ movementCost, ...row }) => ({
       ...row, acquisitionCostPaise: movementCost == null ? null : exactNumber(movementCost),
     })),

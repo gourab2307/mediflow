@@ -1,0 +1,449 @@
+{
+  "snapshot": {
+    "activeItemCount": 3,
+    "archivedItemCount": 1,
+    "activeSupplierCount": 1,
+    "archivedSupplierCount": 0,
+    "lowStockItemCount": 2,
+    "outOfStockItemCount": 1,
+    "inStockItemCount": 0,
+    "unknownStockItemCount": 0,
+    "batchCount": 8,
+    "stockedBatchCount": 7,
+    "invalidQuantityBatchCount": 0,
+    "unknownValueBatchCount": 0,
+    "overflowingValueBatchCount": 0,
+    "expiringSoonBatchCount": 2,
+    "expiredBatchCount": 2,
+    "quarantinedBatchCount": 1,
+    "missingExpiryBatchCount": 1,
+    "otherUnavailableBatchCount": 1,
+    "valuation": {
+      "currency": "INR",
+      "physicalCostPaise": 2333,
+      "usableCostPaise": 433,
+      "unavailableCostPaise": 1900,
+      "quarantinedCostPaise": 300,
+      "expiredCostPaise": 100,
+      "missingExpiryCostPaise": 500,
+      "otherUnavailableCostPaise": 1000,
+      "incompleteFields": [],
+      "overflowingFields": []
+    }
+  },
+  "categories": [
+    {
+      "category": "Medicine",
+      "activeItemCount": 1,
+      "archivedItemCount": 0,
+      "valuation": {
+        "currency": "INR",
+        "physicalCostPaise": 1300,
+        "usableCostPaise": 400,
+        "unavailableCostPaise": 900,
+        "quarantinedCostPaise": 300,
+        "expiredCostPaise": 100,
+        "missingExpiryCostPaise": 500,
+        "otherUnavailableCostPaise": 0,
+        "incompleteFields": [],
+        "overflowingFields": []
+      }
+    },
+    {
+      "category": "Medical Equipment",
+      "activeItemCount": 0,
+      "archivedItemCount": 1,
+      "valuation": {
+        "currency": "INR",
+        "physicalCostPaise": 1000,
+        "usableCostPaise": 0,
+        "unavailableCostPaise": 1000,
+        "quarantinedCostPaise": 0,
+        "expiredCostPaise": 0,
+        "missingExpiryCostPaise": 0,
+        "otherUnavailableCostPaise": 1000,
+        "incompleteFields": [],
+        "overflowingFields": []
+      }
+    },
+    {
+      "category": "Consumable",
+      "activeItemCount": 1,
+      "archivedItemCount": 0,
+      "valuation": {
+        "currency": "INR",
+        "physicalCostPaise": 33,
+        "usableCostPaise": 33,
+        "unavailableCostPaise": 0,
+        "quarantinedCostPaise": 0,
+        "expiredCostPaise": 0,
+        "missingExpiryCostPaise": 0,
+        "otherUnavailableCostPaise": 0,
+        "incompleteFields": [],
+        "overflowingFields": []
+      }
+    },
+    {
+      "category": "Other",
+      "activeItemCount": 1,
+      "archivedItemCount": 0,
+      "valuation": {
+        "currency": "INR",
+        "physicalCostPaise": 0,
+        "usableCostPaise": 0,
+        "unavailableCostPaise": 0,
+        "quarantinedCostPaise": 0,
+        "expiredCostPaise": 0,
+        "missingExpiryCostPaise": 0,
+        "otherUnavailableCostPaise": 0,
+        "incompleteFields": [],
+        "overflowingFields": []
+      }
+    }
+  ],
+  "daily": {
+    "range": {
+      "from": "2026-01-01",
+      "to": "2026-01-02",
+      "interval": "daily",
+      "timezone": "UTC"
+    },
+    "trends": [
+      {
+        "period": "2026-01-01",
+        "movementCount": 1,
+        "logicalOperationCount": 1,
+        "byType": {
+          "Receipt": {
+            "count": 1,
+            "acquisitionCostPaise": 2000,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Increase": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Issue": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Decrease": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Disposal": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Other": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          }
+        }
+      },
+      {
+        "period": "2026-01-02",
+        "movementCount": 5,
+        "logicalOperationCount": 4,
+        "byType": {
+          "Receipt": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Increase": {
+            "count": 1,
+            "acquisitionCostPaise": 100,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Issue": {
+            "count": 2,
+            "acquisitionCostPaise": 400,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Decrease": {
+            "count": 1,
+            "acquisitionCostPaise": 101,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Disposal": {
+            "count": 1,
+            "acquisitionCostPaise": 100,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Other": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          }
+        }
+      }
+    ],
+    "movementTotalsByType": {
+      "Receipt": {
+        "count": 1,
+        "acquisitionCostPaise": 2000,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Adjustment Increase": {
+        "count": 1,
+        "acquisitionCostPaise": 100,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Issue": {
+        "count": 2,
+        "acquisitionCostPaise": 400,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Adjustment Decrease": {
+        "count": 1,
+        "acquisitionCostPaise": 101,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Disposal": {
+        "count": 1,
+        "acquisitionCostPaise": 100,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Other": {
+        "count": 0,
+        "acquisitionCostPaise": 0,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    },
+    "logicalOperationCountsByType": {
+      "Receipt": 1,
+      "Issue": 1,
+      "Adjustment": 2,
+      "Disposal": 1,
+      "Other": 0
+    },
+    "breakdownLimit": 20,
+    "issuedByDepartment": [
+      {
+        "departmentId": "00000000000000000000005a",
+        "currentName": "Dummy department",
+        "count": 2,
+        "acquisitionCostPaise": 400,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    ],
+    "receivedBySupplier": [
+      {
+        "supplierId": "000000000000000000000050",
+        "currentName": "Dummy supplier organization",
+        "count": 1,
+        "acquisitionCostPaise": 2000,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    ],
+    "recentMovements": [
+      {
+        "_id": "000000000000000000000069",
+        "type": "Disposal",
+        "item": "000000000000000000000001",
+        "batch": "00000000000000000000000a",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      },
+      {
+        "_id": "000000000000000000000068",
+        "type": "Adjustment Decrease",
+        "item": "000000000000000000000001",
+        "batch": "00000000000000000000000a",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 101
+      }
+    ],
+    "recentOperations": [
+      {
+        "_id": "0000000000000000000000cc",
+        "type": "Disposal",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      },
+      {
+        "_id": "0000000000000000000000cb",
+        "type": "Adjustment",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      }
+    ]
+  },
+  "monthly": {
+    "range": {
+      "from": "2026-01-01",
+      "to": "2026-01-02",
+      "interval": "monthly",
+      "timezone": "UTC"
+    },
+    "trends": [
+      {
+        "period": "2026-01",
+        "movementCount": 6,
+        "logicalOperationCount": 5,
+        "byType": {
+          "Receipt": {
+            "count": 1,
+            "acquisitionCostPaise": 2000,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Increase": {
+            "count": 1,
+            "acquisitionCostPaise": 100,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Issue": {
+            "count": 2,
+            "acquisitionCostPaise": 400,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Adjustment Decrease": {
+            "count": 1,
+            "acquisitionCostPaise": 101,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Disposal": {
+            "count": 1,
+            "acquisitionCostPaise": 100,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          },
+          "Other": {
+            "count": 0,
+            "acquisitionCostPaise": 0,
+            "invalidValueCount": 0,
+            "valueOverflow": false
+          }
+        }
+      }
+    ],
+    "movementTotalsByType": {
+      "Receipt": {
+        "count": 1,
+        "acquisitionCostPaise": 2000,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Adjustment Increase": {
+        "count": 1,
+        "acquisitionCostPaise": 100,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Issue": {
+        "count": 2,
+        "acquisitionCostPaise": 400,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Adjustment Decrease": {
+        "count": 1,
+        "acquisitionCostPaise": 101,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Disposal": {
+        "count": 1,
+        "acquisitionCostPaise": 100,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      },
+      "Other": {
+        "count": 0,
+        "acquisitionCostPaise": 0,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    },
+    "logicalOperationCountsByType": {
+      "Receipt": 1,
+      "Issue": 1,
+      "Adjustment": 2,
+      "Disposal": 1,
+      "Other": 0
+    },
+    "breakdownLimit": 20,
+    "issuedByDepartment": [
+      {
+        "departmentId": "00000000000000000000005a",
+        "currentName": "Dummy department",
+        "count": 2,
+        "acquisitionCostPaise": 400,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    ],
+    "receivedBySupplier": [
+      {
+        "supplierId": "000000000000000000000050",
+        "currentName": "Dummy supplier organization",
+        "count": 1,
+        "acquisitionCostPaise": 2000,
+        "invalidValueCount": 0,
+        "valueOverflow": false
+      }
+    ],
+    "recentMovements": [
+      {
+        "_id": "000000000000000000000069",
+        "type": "Disposal",
+        "item": "000000000000000000000001",
+        "batch": "00000000000000000000000a",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      },
+      {
+        "_id": "000000000000000000000068",
+        "type": "Adjustment Decrease",
+        "item": "000000000000000000000001",
+        "batch": "00000000000000000000000a",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 101
+      }
+    ],
+    "recentOperations": [
+      {
+        "_id": "0000000000000000000000cc",
+        "type": "Disposal",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      },
+      {
+        "_id": "0000000000000000000000cb",
+        "type": "Adjustment",
+        "recordedAt": "2026-01-02T00:00:00.000Z",
+        "acquisitionCostPaise": 100
+      }
+    ]
+  }
+}

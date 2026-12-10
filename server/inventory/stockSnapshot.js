@@ -1,3 +1,4 @@
+const { readOptions } = require('../reporting/readBudget');
 const InventoryBatch = require('../models/InventoryBatch');
 const InventoryItem = require('../models/InventoryItem');
 const Supplier = require('../models/Supplier');
@@ -172,47 +173,67 @@ function itemStockResponse(item) {
   };
 }
 
-async function currentInventory(now, days, session, byCategory = false) {
-  const category = (path) => ({ $cond: [{ $in: [path, itemCategories] }, path, 'Unassigned'] });
-  const itemCounts = await InventoryItem.aggregate([
-    ...(!byCategory ? itemStockStages(now, days) : []),
-    { $group: {
-      _id: byCategory ? category('$category') : null,
-      activeItemCount: sumWhen({ $ne: ['$isArchived', true] }),
-      archivedItemCount: sumWhen({ $eq: ['$isArchived', true] }),
-      ...(!byCategory ? {
-        lowStockItemCount: sumWhen(lowStock), outOfStockItemCount: sumWhen(outOfStock),
-        inStockItemCount: sumWhen(inStock), unknownStockItemCount: sumWhen({ $eq: ['$stockStatus', 'Unknown'] }),
-      } : {}),
-    } },
-  ]).session(session).option({ maxTimeMS: 5000 });
-  const batches = await InventoryBatch.aggregate([
-    ...snapshotBatchStages({}, null, now, days), batchRollup(byCategory ? category('$itemDetails.category') : null),
-  ]).session(session).option({ maxTimeMS: 5000 });
-  if (byCategory) {
-    const itemMap = new Map(itemCounts.map((row) => [row._id, row]));
-    const batchMap = new Map(batches.map((row) => [row._id, row]));
-    const categories = [...itemCategories];
-    if (itemMap.has('Unassigned') || batchMap.has('Unassigned')) categories.push('Unassigned');
-    return categories.map((key) => ({
-      category: key, activeItemCount: exactCount(itemMap.get(key)?.activeItemCount),
-      archivedItemCount: exactCount(itemMap.get(key)?.archivedItemCount), valuation: valuation(batchMap.get(key)),
-    }));
-  }
-  const [suppliers] = await Supplier.aggregate([{ $group: {
-    _id: null, activeSupplierCount: sumWhen({ $ne: ['$isArchived', true] }),
-    archivedSupplierCount: sumWhen({ $eq: ['$isArchived', true] }),
-  } }]).session(session).option({ maxTimeMS: 5000 });
-  const counts = { ...itemCounts[0], ...suppliers };
+const category = (path) => ({ $cond: [{ $in: [path, itemCategories] }, path, 'Unassigned'] });
+function itemCountGroup(byCategory) {
+  return { $group: {
+    _id: byCategory ? category('$category') : null,
+    activeItemCount: sumWhen({ $ne: ['$isArchived', true] }),
+    archivedItemCount: sumWhen({ $eq: ['$isArchived', true] }),
+    ...(!byCategory ? {
+      lowStockItemCount: sumWhen(lowStock), outOfStockItemCount: sumWhen(outOfStock),
+      inStockItemCount: sumWhen(inStock), unknownStockItemCount: sumWhen({ $eq: ['$stockStatus', 'Unknown'] }),
+    } : {}),
+  } };
+}
+function categoryResponse(itemCounts, batches) {
+  const itemMap = new Map(itemCounts.map((row) => [row._id, row]));
+  const batchMap = new Map(batches.map((row) => [row._id, row]));
+  const categories = [...itemCategories];
+  if (itemMap.has('Unassigned') || batchMap.has('Unassigned')) categories.push('Unassigned');
+  return categories.map((key) => ({
+    category: key, activeItemCount: exactCount(itemMap.get(key)?.activeItemCount),
+    archivedItemCount: exactCount(itemMap.get(key)?.archivedItemCount), valuation: valuation(batchMap.get(key)),
+  }));
+}
+const supplierGroup = { $group: {
+  _id: null, activeSupplierCount: sumWhen({ $ne: ['$isArchived', true] }),
+  archivedSupplierCount: sumWhen({ $eq: ['$isArchived', true] }),
+} };
+function summaryResponse(item, batch, suppliers) {
+  const counts = { ...item, ...suppliers };
   const fields = ['activeItemCount', 'archivedItemCount', 'activeSupplierCount', 'archivedSupplierCount',
     'lowStockItemCount', 'outOfStockItemCount', 'inStockItemCount', 'unknownStockItemCount'];
-  return {
-    ...Object.fromEntries(fields.map((key) => [key, exactCount(counts[key])])),
-    ...batchCounts(batches[0]), valuation: valuation(batches[0]),
-  };
+  return { ...Object.fromEntries(fields.map((key) => [key, exactCount(counts[key])])), ...batchCounts(batch), valuation: valuation(batch) };
+}
+
+async function currentInventory(now, days, session, byCategory = false) {
+  const itemCounts = await InventoryItem.aggregate([
+    ...(!byCategory ? itemStockStages(now, days) : []), itemCountGroup(byCategory),
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  const batches = await InventoryBatch.aggregate([
+    ...snapshotBatchStages({}, null, now, days), batchRollup(byCategory ? category('$itemDetails.category') : null),
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  if (byCategory) return categoryResponse(itemCounts, batches);
+  const [suppliers] = await Supplier.aggregate([supplierGroup]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  return summaryResponse(itemCounts[0], batches[0], suppliers);
+}
+
+// The same classifiers/rollups serve total and category facets. This removes two
+// queries and a repeated batch classification without changing management APIs.
+async function currentInventorySnapshot(now, days, session) {
+  const [items] = await InventoryItem.aggregate([
+    ...itemStockStages(now, days), { $facet: { summary: [itemCountGroup(false)], categories: [itemCountGroup(true)] } },
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  const [batches] = await InventoryBatch.aggregate([
+    ...snapshotBatchStages({}, null, now, days), { $facet: {
+      summary: [batchRollup(null)], categories: [batchRollup(category('$itemDetails.category'))],
+    } },
+  ]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  const [suppliers] = await Supplier.aggregate([supplierGroup]).session(session).option(readOptions({ maxTimeMS: 5000 }));
+  return { snapshot: summaryResponse(items.summary[0], batches.summary[0], suppliers), categories: categoryResponse(items.categories, batches.categories) };
 }
 
 module.exports = {
   readExpiryThreshold, exactNumber, exactCount, itemStockStages, itemStockResponse, batchAlertConditions,
-  lowStock, outOfStock, stockStatuses, itemCategories, currentInventory, snapshotBatchStages, sumWhen,
+  lowStock, outOfStock, stockStatuses, itemCategories, currentInventory, currentInventorySnapshot, snapshotBatchStages, sumWhen,
 };
