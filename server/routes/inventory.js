@@ -15,6 +15,7 @@ const mountStockRoutes = require('./inventoryStock');
 const mountInventoryDashboard = require('./inventoryDashboard');
 const { readExpiryThreshold, itemStockStages, itemStockResponse, stockStatuses, exactCount } = require('../inventory/stockSnapshot');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
 const categories = InventoryItem.schema.path('category').enumValues;
@@ -109,10 +110,14 @@ async function writeRecord(resource, filter, changes, session) {
   }).lean();
 }
 
-async function updateItemConfiguration(resource, id, values) {
+function activityKind(resource) { return resource.counter === 'stockVersion' ? 'Item' : 'Supplier'; }
+function activityEntity(resource) { return resource.counter === 'stockVersion' ? 'InventoryItem' : 'Supplier'; }
+
+async function updateItemConfiguration(resource, id, values, actor) {
   return mongoose.connection.transaction(async (session) => {
     const record = await readRecord(resource, id, session);
     requireActive(resource, record);
+    if (Object.entries(values).every(([key, value]) => record[key] === value)) return record;
     const changing = configurationFields.some((key) => Object.hasOwn(values, key) && record[key] !== values[key]);
     if (changing) {
       await lockRecord(resource, record, session);
@@ -120,11 +125,13 @@ async function updateItemConfiguration(resource, id, values) {
         throw new InventoryError(409, 'Stock unit and expiry tracking cannot change after the first batch is recorded.');
       }
     }
-    return writeRecord(resource, { _id: record._id }, { $set: values }, session);
+    const updated = await writeRecord(resource, { _id: record._id }, { $set: values }, session);
+    await recordMutation(actor, 'Inventory', activityKind(resource) + 'Update', activityEntity(resource), updated._id, session);
+    return updated;
   }, transactionOptions);
 }
 
-async function changeArchiveState(resource, id, archive, adminId) {
+async function changeArchiveState(resource, id, archive, actor) {
   return mongoose.connection.transaction(async (session) => {
     const record = await readRecord(resource, id, session);
     if ((record.isArchived === true) === archive) return record;
@@ -139,9 +146,11 @@ async function changeArchiveState(resource, id, archive, adminId) {
       }
     }
     const changes = archive
-      ? { $set: { isArchived: true, archivedAt: new Date(), archivedBy: adminId } }
+      ? { $set: { isArchived: true, archivedAt: new Date(), archivedBy: actor._id } }
       : { $set: { isArchived: false }, $unset: { archivedAt: 1, archivedBy: 1 } };
-    return writeRecord(resource, { _id: record._id }, changes, session);
+    const updated = await writeRecord(resource, { _id: record._id }, changes, session);
+    await recordMutation(actor, 'Inventory', activityKind(resource) + (archive ? 'Archive' : 'Reactivate'), activityEntity(resource), updated._id, session);
+    return updated;
   }, transactionOptions);
 }
 
@@ -153,7 +162,11 @@ function registerResource(resource) {
     rejectQuery(req.query);
     const values = readFields(resource, req.body, true);
     await ensureIndexes();
-    const record = await Model.create({ ...values, createdBy: req.user._id });
+    const record = await mongoose.connection.transaction(async (session) => {
+      const [created] = await Model.create([{ ...values, createdBy: req.user._id }], { session });
+      await recordMutation(req.user, 'Inventory', activityKind(resource) + 'Create', activityEntity(resource), created._id, session);
+      return created;
+    }, transactionOptions);
     return res.status(201).json({ success: true, message: label + ' created successfully.', data: publicRecord(resource, record) });
   });
 
@@ -212,9 +225,16 @@ function registerResource(resource) {
 
     let record;
     if (counter === 'stockVersion' && configurationFields.some((key) => Object.hasOwn(values, key))) {
-      record = await updateItemConfiguration(resource, id, values);
+      record = await updateItemConfiguration(resource, id, values, req.user);
     } else {
-      record = await writeRecord(resource, { _id: id, isArchived: { $ne: true } }, { $set: values }, null);
+      record = await mongoose.connection.transaction(async (session) => {
+        const current = await readRecord(resource, id, session);
+        requireActive(resource, current);
+        if (Object.entries(values).every(([key, value]) => current[key] === value)) return current;
+        const updated = await writeRecord(resource, { _id: id, isArchived: { $ne: true } }, { $set: values }, session);
+        if (updated) await recordMutation(req.user, 'Inventory', activityKind(resource) + 'Update', activityEntity(resource), updated._id, session);
+        return updated;
+      }, transactionOptions);
       if (!record) {
         const current = await readRecord(resource, id, null);
         requireActive(resource, current);
@@ -230,7 +250,7 @@ function registerResource(resource) {
       validateId(req.params.id);
       checkFields(req.body === undefined ? {} : req.body, [], 'This inventory endpoint does not accept body fields.');
       await ensureIndexes();
-      const record = await changeArchiveState(resource, req.params.id, archive, req.user._id);
+      const record = await changeArchiveState(resource, req.params.id, archive, req.user);
       return res.status(200).json({
         success: true, message: label + (archive ? ' archived successfully.' : ' reactivated successfully.'),
         data: publicRecord(resource, record),

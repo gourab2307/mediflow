@@ -15,6 +15,7 @@ const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
 const User = require('../models/User');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
 const MAX_PAISE = Number.MAX_SAFE_INTEGER;
@@ -98,7 +99,7 @@ function prepareWriteIndexes(Model, label) {
 const ensureInvoiceIndexes = prepareWriteIndexes(Invoice, 'Invoice');
 const ensurePaymentIndexes = prepareWriteIndexes(Payment, 'Payment');
 
-async function insertInvoice(fields) {
+async function insertInvoice(fields, actor) {
   await ensureInvoiceIndexes();
 
   const issuedAt = new Date();
@@ -106,7 +107,11 @@ async function insertInvoice(fields) {
   for (let attempt = 0; attempt < 3; attempt++) {
     const invoiceNumber = 'INV-' + date + '-' + randomUUID().replaceAll('-', '').toUpperCase();
     try {
-      return await Invoice.create({ ...fields, invoiceNumber, issuedAt });
+      return await mongoose.connection.transaction(async (session) => {
+        const [invoice] = await Invoice.create([{ ...fields, invoiceNumber, issuedAt }], { session });
+        await recordMutation(actor, 'Billing', 'InvoiceIssue', 'Invoice', invoice._id, session);
+        return invoice;
+      }, TRANSACTION_OPTIONS);
     } catch (error) {
       if (error.code !== 11000) throw error;
       const conflict = error.keyPattern ?? error.keyValue ?? {};
@@ -177,7 +182,7 @@ router.post('/invoices', requireJson, jsonBody, async (req, res) => {
     },
     lineItems,
     totalAmountPaise,
-  });
+  }, req.user);
 
   return res.status(201).json({ success: true, message: 'Invoice issued successfully.', data: invoiceResponse(invoice) });
 });
@@ -405,6 +410,7 @@ async function transactPayment(invoiceId, details, admin, now, receiptNumber, se
     paymentDate: details.paymentDate ?? now,
     recordedBy: admin._id,
   }], { session });
+  await recordMutation(admin, 'Billing', 'PaymentRecord', 'Payment', payment._id, session);
   return {
     payment: paymentResponse(payment, admin),
     invoiceSummary: paymentInvoiceSummary(invoice, paid + details.amountPaise),

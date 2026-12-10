@@ -155,7 +155,7 @@ test('inventory APIs on the dedicated MongoDB replica set', {
 }, async (t) => {
   const { db, models, baseUrl } = await startIntegrationApp(t);
   const { User, Department, InventoryItem, Supplier, InventoryBatch, StockMovement,
-    InventoryOperation, InventoryBatchLifecycleEvent } = models;
+    InventoryOperation, InventoryBatchLifecycleEvent, ActivityLog } = models;
   const today = new Date();
   today.setUTCHours(12, 0, 0, 0);
   // The API and fixtures use the same UTC calendar day throughout the suite.
@@ -460,6 +460,7 @@ test('inventory APIs on the dedicated MongoDB replica set', {
       unitCostPaise: 125, manufacturerLotNumber: '  DUMMY SHARED LOT  ' });
     const first = expectStatus(await stock('receive', body), 201);
     assert.equal(first.replayed, false);
+    assert.equal(await ActivityLog.countDocuments({ module: 'Inventory', action: 'Receipt' }), 0);
     const second = await receive(item, supplier, { manufacturerLotNumber: 'DUMMY SHARED LOT', quantity: 3, unitCostPaise: 200 });
     assert.notEqual(batchFor(first.data), batchFor(second));
     const path = '/suppliers/' + supplier._id;
@@ -467,6 +468,9 @@ test('inventory APIs on the dedicated MongoDB replica set', {
     const replay = expectStatus(await stock('receive', { ...body, manufacturerLotNumber: 'DUMMY SHARED LOT' }), 200);
     assert.equal(replay.replayed, true);
     assert.deepEqual(replay.data, first.data);
+    assert.equal(await ActivityLog.countDocuments({ module: 'Inventory', action: 'Receipt' }), 0);
+    assert.equal(await InventoryOperation.countDocuments({ _id: first.data._id }), 1);
+    assert.equal(await StockMovement.countDocuments({ operationId: first.data.operationNumber }), 1);
     expectStatus(await stock('receive', { ...body, quantity: 1 }), 409);
     expectStatus(await stock('receive', receipt(item, supplier)), 409);
     assert.equal(await lifecycleVersion(supplier), 3);

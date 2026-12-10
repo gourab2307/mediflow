@@ -1,6 +1,7 @@
 
 const express = require('express');
 const mongoose = require('mongoose');
+const { recordMutation } = require('../activity/recordMutation');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
@@ -129,6 +130,7 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
       );
 
       createdDoctor = doctor;
+      await recordMutation(req.user, 'Clinical', 'DoctorCreate', 'Doctor', doctor._id, session);
     });
 
     const doctor = await Doctor.findById(createdDoctor._id)
@@ -282,28 +284,24 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
       }
     }
 
-    const doctor = await Doctor.findByIdAndUpdate(
-      req.params.id,
-      updates,
-      {
-        new: true,
-        runValidators: true,
-      }
-    )
-      .populate('userId', 'name email role')
-      .populate('department', 'name');
+    const doctor = await mongoose.connection.transaction(async (session) => {
+      const current = await Doctor.findById(req.params.id).session(session);
+      if (current && Object.entries(updates).every(([key, value]) =>
+        key === 'department' ? String(current.department ?? '') === String(value ?? '') : current[key] === value)) return current;
+      const updated = await Doctor.findByIdAndUpdate(
+        req.params.id, updates, { new: true, runValidators: true, session }
+      );
+      if (updated && updates.name) await User.findByIdAndUpdate(updated.userId, { name: updates.name }, { session });
+      if (updated) await recordMutation(req.user, 'Clinical', 'DoctorUpdate', 'Doctor', updated._id, session);
+      return updated;
+    });
+    await doctor?.populate('userId', 'name email role');
+    await doctor?.populate('department', 'name');
 
     if (!doctor) {
       return res.status(404).json({
         success: false,
         message: 'Doctor not found.',
-      });
-    }
-
-    // Keep the linked User account name synchronized
-    if (updates.name) {
-      await User.findByIdAndUpdate(doctor.userId._id, {
-        name: updates.name,
       });
     }
 
@@ -372,6 +370,7 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
       );
 
       deactivatedDoctor = doctor;
+      await recordMutation(req.user, 'Clinical', 'DoctorDeactivate', 'Doctor', doctor._id, session);
     });
 
     return res.status(200).json({
@@ -436,6 +435,7 @@ router.patch('/:id/reactivate', protect, authorize('admin'), async (req, res) =>
       await user.save({ session });
 
       reactivatedDoctor = doctor;
+      await recordMutation(req.user, 'Clinical', 'DoctorReactivate', 'Doctor', doctor._id, session);
     });
 
     return res.status(200).json({

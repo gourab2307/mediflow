@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Patient = require('../models/Patient');
 const mongoose = require('mongoose');
 const { getPatientTokenVersion } = require('../middleware/authMiddleware');
+const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
 
@@ -102,6 +103,7 @@ router.post('/register', async (req, res) => {
         ],
         { session }
       );
+      await recordMutation(createdUser, 'Authentication', 'Register', 'User', createdUser._id, session);
     });
 
     return res.status(201).json({
@@ -206,6 +208,7 @@ router.post('/login', async (req, res) => {
     }
 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+    await recordMutation(user, 'Authentication', 'Login', 'User', user._id);
 
     return res.status(200).json({
       success: true,

@@ -5,6 +5,7 @@ const { setTimeout: delay } = require('node:timers/promises');
 const { inflateSync } = require('node:zlib');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const mongoose = require('mongoose');
 const { startIntegrationApp } = require('./helpers/start-integration-app');
 
 function deferred() {
@@ -138,7 +139,7 @@ test('billing APIs on the dedicated MongoDB replica set', {
     'Set MEDIFLOW_RUN_MONGO_INTEGRATION=1 after verifying the dedicated replica set.',
 }, async (t) => {
   const { db, models, baseUrl } = await startIntegrationApp(t);
-  const { Invoice, Payment, Appointment, Department, Patient, Doctor, User } = models;
+  const { Invoice, Payment, Appointment, Department, Patient, Doctor, User, ActivityLog } = models;
   const password = await bcrypt.hash(randomUUID(), 4);
   const createUser = (role, extra = {}) => User.create({
     name: 'Dummy ' + role, email: role + '-' + randomUUID() + '@example.test', password, role, ...extra,
@@ -429,6 +430,8 @@ test('billing APIs on the dedicated MongoDB replica set', {
     const invoice = await newInvoice();
     const fields = { method: 'UPI', paymentDate: '2026-01-08', transactionReference: ' Dummy transfer ', remarks: ' Dummy remark ' };
     const first = expectStatus(await pay(invoice, 4000, 'part-one', fields), 201).data;
+    const paymentId = new mongoose.Types.ObjectId(first.payment._id);
+    assert.equal(await ActivityLog.countDocuments({ module: 'Billing', action: 'PaymentRecord', entityId: paymentId }), 1);
     assert.equal(first.payment.recordedBy._id, admin.id);
     assert.equal(first.payment.recordedBy.name, admin.name);
     assert.equal(first.payment.transactionReference, 'Dummy transfer');
@@ -444,6 +447,7 @@ test('billing APIs on the dedicated MongoDB replica set', {
     }), 200).data;
     assert.equal(retry.payment.receiptNumber, first.payment.receiptNumber);
     assert.equal(retry.replayed, true);
+    assert.equal(await ActivityLog.countDocuments({ module: 'Billing', action: 'PaymentRecord', entityId: paymentId }), 1);
     assert.equal(retry.invoiceSummary.paymentStatus, 'Paid');
     expectStatus(await pay(invoice, 4001, 'part-one', fields), 409);
     expectStatus(await pay(invoice, 1, 'already-paid'), 409);

@@ -15,6 +15,8 @@ const appointmentRoutes = require('./routes/appointments');
 const billingRoutes = require('./routes/billing');
 const inventoryRoutes = require('./routes/inventory');
 const analyticsRoutes = require('./routes/analytics');
+const activityLogRoutes = require('./routes/activityLogs');
+const { recordMutation } = require('./activity/recordMutation');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
@@ -30,6 +32,7 @@ app.use('/api/departments', departmentRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
 app.use('/api/analytics', analyticsRoutes);
+app.use('/api/activity-logs', activityLogRoutes);
 // Test route
 app.get('/', (req, res) => {
   res.send('MediFlow backend is running!');
@@ -116,7 +119,12 @@ function validatePatientBody(body, creating = false) {
 
 app.post('/api/patients', protect, authorize('admin'), async (req, res) => {
   try {
-    const patient = await Patient.create(validatePatientBody(req.body, true));
+    const values = validatePatientBody(req.body, true);
+    const patient = await mongoose.connection.transaction(async (session) => {
+      const [created] = await Patient.create([values], { session });
+      await recordMutation(req.user, 'Patient', 'Create', 'Patient', created._id, session);
+      return created;
+    });
 
     res.status(201).json({
       success: true,
@@ -159,11 +167,15 @@ app.get('/api/patients', protect, authorize('admin', 'doctor'), async (req, res)
 app.put('/api/patients/:id', protect, authorize('admin'), async (req, res) => {
   try {
     validatePatientId(req.params.id);
-    const patient = await Patient.findByIdAndUpdate(
-      req.params.id,
-      { $set: validatePatientBody(req.body) },
-      { new: true, runValidators: true }
-    );
+    const values = validatePatientBody(req.body);
+    const patient = await mongoose.connection.transaction(async (session) => {
+      const current = await Patient.findById(req.params.id).session(session);
+      if (current && Object.entries(values).every(([key, value]) => current[key] === value)) return current;
+      const updated = await Patient.findByIdAndUpdate(req.params.id, { $set: values },
+        { new: true, runValidators: true, session });
+      if (updated) await recordMutation(req.user, 'Patient', 'Update', 'Patient', updated._id, session);
+      return updated;
+    });
 
     if (!patient) {
       throw new PatientRequestError(404, 'Patient not found');

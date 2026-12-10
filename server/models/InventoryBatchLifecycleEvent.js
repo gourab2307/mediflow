@@ -23,5 +23,6 @@ const inventoryBatchLifecycleEventSchema = new mongoose.Schema(
 );
 
 inventoryBatchLifecycleEventSchema.index({ batch: 1, recordedAt: -1, _id: -1 });
+inventoryBatchLifecycleEventSchema.index({ recordedAt: -1, _id: -1 });
 
 module.exports = mongoose.model('InventoryBatchLifecycleEvent', inventoryBatchLifecycleEventSchema);

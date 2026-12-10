@@ -35,6 +35,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 const BillingManagement = lazy(() => import('../components/BillingManagement.jsx'));
 const AnalyticsManagement = lazy(() => import('../components/AnalyticsManagement.jsx'));
 const InventoryManagement = lazy(() => import('../components/InventoryManagement.jsx'));
+const ActivityLogsManagement = lazy(() => import('../components/ActivityLogsManagement.jsx'));
 
 const desktopQuery = '(min-width: 768px)';
 const isDesktop = () => window.matchMedia(desktopQuery).matches;
@@ -517,6 +518,10 @@ function AdminDashboard() {
 ) : activePage === 'Analytics' ? (
   <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading analytics…</p>}>
     <AnalyticsManagement />
+  </Suspense>
+) : activePage === 'Activity Logs' ? (
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading activity logs…</p>}>
+    <ActivityLogsManagement />
   </Suspense>
 ) : (  
 

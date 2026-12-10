@@ -4,6 +4,7 @@ const mongoose = require('mongoose');
 const Department = require('../models/Department');
 const Doctor = require('../models/Doctor');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
 
@@ -19,9 +20,10 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
       });
     }
 
-    const department = await Department.create({
-      name,
-      description,
+    const department = await mongoose.connection.transaction(async (session) => {
+      const [created] = await Department.create([{ name, description }], { session });
+      await recordMutation(req.user, 'Clinical', 'DepartmentCreate', 'Department', created._id, session);
+      return created;
     });
 
     res.status(201).json({
@@ -113,14 +115,17 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
       }
     }
 
-    const department = await Department.findByIdAndUpdate(
-      req.params.id,
-      updates,
-      {
-        new: true,
-        runValidators: true,
-      }
-    ).populate('headOfDepartment', 'name specialization');
+    const department = await mongoose.connection.transaction(async (session) => {
+      const current = await Department.findById(req.params.id).session(session);
+      if (current && Object.entries(updates).every(([key, value]) =>
+        key === 'headOfDepartment' ? String(current.headOfDepartment ?? '') === String(value ?? '') : current[key] === value)) return current;
+      const updated = await Department.findByIdAndUpdate(
+        req.params.id, updates, { new: true, runValidators: true, session }
+      );
+      if (updated) await recordMutation(req.user, 'Clinical', 'DepartmentUpdate', 'Department', updated._id, session);
+      return updated;
+    });
+    await department?.populate('headOfDepartment', 'name specialization');
 
     if (!department) {
       return res.status(404).json({
@@ -183,15 +188,18 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
       });
     }
 
-    department.isActive = false;
-    department.headOfDepartment = null;
-
-    await department.save();
+    const updated = await mongoose.connection.transaction(async (session) => {
+      const changed = await Department.findOneAndUpdate({ _id: department._id, isActive: true },
+        { $set: { isActive: false, headOfDepartment: null } }, { new: true, session });
+      if (changed) await recordMutation(req.user, 'Clinical', 'DepartmentDeactivate', 'Department', changed._id, session);
+      return changed;
+    });
+    if (!updated) return res.status(400).json({ success: false, message: 'Department is already inactive.' });
 
     return res.status(200).json({
       success: true,
       message: 'Department deactivated successfully.',
-      data: department,
+      data: updated,
     });
   } catch (error) {
     return res.status(500).json({
@@ -226,14 +234,18 @@ router.patch('/:id/reactivate', protect, authorize('admin'), async (req, res) =>
       });
     }
 
-    department.isActive = true;
-
-    await department.save();
+    const updated = await mongoose.connection.transaction(async (session) => {
+      const changed = await Department.findOneAndUpdate({ _id: department._id, isActive: false },
+        { $set: { isActive: true } }, { new: true, session });
+      if (changed) await recordMutation(req.user, 'Clinical', 'DepartmentReactivate', 'Department', changed._id, session);
+      return changed;
+    });
+    if (!updated) return res.status(400).json({ success: false, message: 'Department is already active.' });
 
     return res.status(200).json({
       success: true,
       message: 'Department reactivated successfully.',
-      data: department,
+      data: updated,
     });
   } catch (error) {
     return res.status(500).json({

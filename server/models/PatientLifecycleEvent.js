@@ -26,5 +26,6 @@ const patientLifecycleEventSchema = new mongoose.Schema(
 );
 
 patientLifecycleEventSchema.index({ patient: 1, createdAt: -1, _id: -1 });
+patientLifecycleEventSchema.index({ createdAt: -1, _id: -1 });
 
 module.exports = mongoose.model('PatientLifecycleEvent', patientLifecycleEventSchema);

@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
 const { protect, authorize, getPatientTokenVersion } = require('../middleware/authMiddleware');
+const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
 
@@ -245,6 +246,7 @@ router.post(
           ],
           { session }
         );
+        await recordMutation(req.user, 'Appointment', 'Create', 'Appointment', appointment._id, session);
 
         return appointment;
       }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
@@ -506,20 +508,16 @@ if (status === 'Cancelled') {
   updates.cancellationReason = cancellationReason.trim();
 }
 
-const updatedAppointment = await Appointment.findOneAndUpdate(
-  {
-    _id: id,
-    status: appointment.status,
-  },
-  {
-    $set: updates,
-  },
-  {
-    new: true,
-    runValidators: true,
-  }
-)
-  .populate('patient', 'name age gender phone')
+const updatedAppointment = await mongoose.connection.transaction(async (session) => {
+  const updated = await Appointment.findOneAndUpdate(
+    { _id: id, status: appointment.status },
+    { $set: updates },
+    { new: true, runValidators: true, session }
+  );
+  if (updated) await recordMutation(req.user, 'Appointment', 'StatusChange', 'Appointment', updated._id, session);
+  return updated;
+});
+await updatedAppointment?.populate('patient', 'name age gender phone')
   .populate('doctor', 'name specialization')
   .populate('department', 'name');
 
