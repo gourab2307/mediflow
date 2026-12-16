@@ -17,6 +17,7 @@ const inventoryRoutes = require('./routes/inventory');
 const analyticsRoutes = require('./routes/analytics');
 const activityLogRoutes = require('./routes/activityLogs');
 const settingsRoutes = require('./routes/settings');
+const dashboardRoutes = require('./routes/dashboard');
 const { recordMutation } = require('./activity/recordMutation');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
@@ -35,6 +36,7 @@ app.use('/api/appointments', appointmentRoutes);
 app.use('/api/analytics', analyticsRoutes);
 app.use('/api/activity-logs', activityLogRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/dashboard', dashboardRoutes);
 // Test route
 app.get('/', (req, res) => {
   res.send('MediFlow backend is running!');

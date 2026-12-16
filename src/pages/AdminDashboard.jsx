@@ -17,20 +17,17 @@ import {
   Package,
   BarChart3,
   Settings,
-  Bell,
-  Search,
   Menu,
   X,
   LogOut,
-  ArrowUpRight,
-  Plus,
-  Clock,
-  ChevronRight,
   ClipboardList,
   ShieldCheck,
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext.jsx';
+import DashboardOverview from '../components/dashboard/DashboardOverview.jsx';
+import AdminTopbarTools from '../components/dashboard/AdminTopbarTools.jsx';
+import { useDashboardData } from '../components/dashboard/useDashboardData.js';
 
 const BillingManagement = lazy(() => import('../components/BillingManagement.jsx'));
 const AnalyticsManagement = lazy(() => import('../components/AnalyticsManagement.jsx'));
@@ -47,7 +44,7 @@ function subscribeToLayout(callback) {
 }
 
 function AdminDashboard() {
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const navigate = useNavigate();
 
   const desktop = useSyncExternalStore(subscribeToLayout, isDesktop, () => false);
@@ -82,9 +79,10 @@ function AdminDashboard() {
     return () => { if (settingsGuard.current === guard) settingsGuard.current = null; };
   }, []);
   function navigatePage(page) {
-    if (page === activePage) return;
-    if (settingsGuard.current?.() && !window.confirm('Discard unsaved settings changes?')) return;
+    if (page === activePage) return true;
+    if (settingsGuard.current?.() && !window.confirm('Discard unsaved settings changes?')) return false;
     setActivePage(page);
+    return true;
   }
 
   const navigation = [
@@ -120,41 +118,11 @@ function AdminDashboard() {
     },
   ];
 
-  const stats = [
-    {
-      label: 'Total Patients',
-      value: '—',
-      change: 'Live data coming soon',
-      icon: Users,
-      color: 'teal',
-    },
-    {
-      label: "Today's Appointments",
-      value: '—',
-      change: 'Appointment module coming soon',
-      icon: CalendarDays,
-      color: 'blue',
-    },
-    {
-      label: 'Total Doctors',
-      value: '—',
-      change: 'Doctor management coming soon',
-      icon: UserRound,
-      color: 'purple',
-    },
-    {
-      label: 'Hospital Revenue',
-      value: '—',
-      change: 'Billing module coming soon',
-      icon: CreditCard,
-      color: 'orange',
-    },
-  ];
-
-  function handleLogout() {
+  const handleLogout = useCallback(() => {
     logout();
     navigate('/auth');
-  }
+  }, [logout, navigate]);
+  const dashboard = useDashboardData(token, handleLogout);
 
   const sidebar = (
     <>
@@ -214,8 +182,7 @@ function AdminDashboard() {
                     <button
                       key={item.name}
                       onClick={() => {
-                        navigatePage(item.name);
-                        setMobileOpen(false);
+                        if (navigatePage(item.name)) setMobileOpen(false);
                       }}
                       title={!sidebarOpen ? item.name : undefined}
                       aria-label={item.name}
@@ -319,23 +286,8 @@ function AdminDashboard() {
           </div>
 
           <div className="flex shrink-0 items-center gap-2 @lg:gap-3">
-            <button className="hidden items-center gap-2 rounded-xl border border-mf-border px-4 py-2.5 text-sm text-mf-muted hover:bg-mf-soft @xl:flex">
-              <Search size={17} />
-              Search
-              <span className="rounded bg-mf-soft px-1.5 py-0.5 text-xs">
-                ⌘ K
-              </span>
-            </button>
-
+            <AdminTopbarTools dashboard={dashboard} onNavigate={navigatePage} />
             <ThemeToggle />
-
-            <button
-              className="relative grid size-11 shrink-0 place-items-center rounded-xl border border-mf-border text-mf-muted hover:bg-mf-soft hover:text-mf-text"
-              aria-label="Notifications"
-            >
-              <Bell size={19} />
-              <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-mf-danger" />
-            </button>
 
             <div className="hidden items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2 @3xl:flex">
               <ShieldCheck size={18} className="text-mf-accent" />
@@ -350,166 +302,7 @@ function AdminDashboard() {
         <main className="mx-auto max-w-[1600px] min-w-0 space-y-6 px-4 py-5 @lg:space-y-8 @lg:p-6 @3xl:p-8">
 
           {activePage === 'Overview' ? (
-            <>
-              {/* Welcome section */}
-              <section className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
-                <div>
-                  <p className="mb-2 text-sm font-semibold text-mf-accent">
-                    HOSPITAL OVERVIEW
-                  </p>
-
-                  <h2 className="text-2xl font-bold tracking-tight sm:text-3xl">
-                    Welcome back, {user?.name?.split(' ')[0] || 'Admin'}!
-                  </h2>
-
-                  <p className="mt-2 text-sm text-mf-muted">
-                    Here's what's happening across your hospital today.
-                  </p>
-                </div>
-
-                <button
-                  onClick={() => navigatePage('Patients')}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent shadow-lg shadow-teal-900/10 transition hover:bg-mf-accent-hover"
-                >
-                  <Plus size={19} />
-                  Register patient
-                </button>
-              </section>
-
-              {/* KPI Cards */}
-              <section className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-                {stats.map((stat) => {
-                  const Icon = stat.icon;
-
-                  const iconColors = {
-                    teal: 'bg-mf-accent-soft text-mf-accent',
-                    blue: 'bg-mf-info-soft text-mf-info',
-                    purple: 'bg-mf-violet-soft text-mf-violet',
-                    orange: 'bg-mf-warn-soft text-mf-warn',
-                  };
-
-                  return (
-                    <div
-                      key={stat.label}
-                      className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-                    >
-                      <div className="flex items-center justify-between">
-                        <p className="text-sm font-medium text-mf-secondary">
-                          {stat.label}
-                        </p>
-
-                        <div className={`rounded-xl p-3 ${iconColors[stat.color]}`}>
-                          <Icon size={21} />
-                        </div>
-                      </div>
-
-                      <h3 className="mt-5 text-3xl font-bold tracking-tight">
-                        {stat.value}
-                      </h3>
-
-                      <p className="mt-2 text-xs text-mf-muted">
-                        {stat.change}
-                      </p>
-                    </div>
-                  );
-                })}
-              </section>
-
-              {/* Activity and Quick Actions */}
-              <section className="grid gap-6 xl:grid-cols-3">
-
-                {/* Recent activity */}
-                <div className="rounded-2xl border border-mf-border bg-mf-surface p-6 shadow-sm xl:col-span-2">
-                  <div className="mb-6 flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold">Recent Activity</h3>
-                      <p className="mt-1 text-xs text-mf-muted">
-                        Latest hospital operations
-                      </p>
-                    </div>
-
-                    <Clock size={19} className="text-mf-muted" />
-                  </div>
-
-                  <div className="flex min-h-48 flex-col items-center justify-center rounded-xl border border-dashed border-mf-border p-6 text-center">
-                    <div className="mb-3 rounded-full bg-mf-accent-soft p-4">
-                      <Activity size={25} className="text-mf-accent" />
-                    </div>
-
-                    <p className="font-semibold">Activity feed coming soon</p>
-
-                    <p className="mt-2 max-w-sm text-sm text-mf-muted">
-                      Patient registrations, appointments and hospital activities will appear here.
-                    </p>
-                  </div>
-                </div>
-
-                {/* Quick actions */}
-                <div className="rounded-2xl border border-mf-border bg-mf-surface p-6 shadow-sm">
-                  <h3 className="font-bold">Quick Actions</h3>
-
-                  <p className="mt-1 text-xs text-mf-muted">
-                    Frequently used operations
-                  </p>
-
-                  <div className="mt-6 space-y-3">
-                    {[
-                      { name: 'Register Patient', icon: Users, target: 'Patients' },
-                      { name: 'Manage Doctors', icon: UserRound, target: 'Doctors' },
-                      { name: 'View Appointments', icon: CalendarDays, target: 'Appointments' },
-                      { name: 'Hospital Reports', icon: BarChart3, target: 'Analytics' },
-                    ].map((action) => {
-                      const Icon = action.icon;
-
-                      return (
-                        <button
-                          key={action.name}
-                          onClick={() => navigatePage(action.target)}
-                          className="flex w-full items-center justify-between rounded-xl border border-mf-border p-3 text-left transition hover:border-mf-accent hover:bg-mf-soft"
-                        >
-                          <span className="flex items-center gap-3 text-sm font-medium">
-                            <Icon size={19} className="text-mf-accent" />
-                            {action.name}
-                          </span>
-
-                          <ChevronRight size={17} className="text-mf-muted" />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              </section>
-
-              {/* Bottom section */}
-              <section className="rounded-2xl border border-mf-border bg-mf-soft p-6 text-mf-text sm:p-8">
-                <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
-                  <div>
-                    <div className="mb-3 flex items-center gap-2 text-mf-accent">
-                      <ShieldCheck size={19} />
-                      <span className="text-xs font-semibold tracking-wider">
-                        MEDIFLOW ADMINISTRATION
-                      </span>
-                    </div>
-
-                    <h3 className="text-xl font-bold">
-                      Your hospital, one connected platform.
-                    </h3>
-
-                    <p className="mt-2 text-sm text-mf-muted">
-                      Manage patients, doctors and operations from one place.
-                    </p>
-                  </div>
-
-                  <button
-                    onClick={() => navigatePage('Patients')}
-                    className="flex items-center justify-center gap-2 rounded-xl bg-mf-accent px-5 py-3 text-sm font-semibold text-mf-on-accent transition hover:bg-mf-accent-hover"
-                  >
-                    Manage patients
-                    <ArrowUpRight size={18} />
-                  </button>
-                </div>
-              </section>
-                        </>
+            <DashboardOverview user={user} onNavigate={navigatePage} dashboard={dashboard} />
           ) : activePage === 'Patients' ? (
   <PatientManagement />
 ) : activePage === 'Doctors' ? (
@@ -538,28 +331,7 @@ function AdminDashboard() {
   <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading settings…</p>}>
     <SettingsManagement registerGuard={registerSettingsGuard} />
   </Suspense>
-) : (  
-
-            <section className="flex min-h-[400px] flex-col items-center justify-center rounded-2xl border border-dashed border-mf-border bg-mf-surface p-8 text-center">
-              <div className="mb-4 rounded-2xl bg-mf-accent-soft p-4">
-                <ClipboardList size={30} className="text-mf-accent" />
-              </div>
-
-              <h2 className="text-xl font-bold">{activePage}</h2>
-
-              <p className="mt-2 max-w-md text-sm text-mf-muted">
-                This module is part of the MediFlow roadmap. We'll build its functionality next.
-              </p>
-
-              <button
-                onClick={() => navigatePage('Overview')}
-                className="mt-6 flex items-center gap-2 text-sm font-semibold text-mf-accent"
-              >
-                Back to Overview
-                <ArrowUpRight size={17} />
-              </button>
-            </section>
-          )}
+) : null}
 
         </main>
       </div>

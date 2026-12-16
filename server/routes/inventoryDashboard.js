@@ -132,3 +132,5 @@ module.exports = function mountInventoryDashboard(router) {
     return res.status(200).json({ success: true, asOf: now, expiringSoonDays: days, data });
   });
 };
+module.exports.readAlerts = readAlerts;
+module.exports.inventoryAlerts = inventoryAlerts;

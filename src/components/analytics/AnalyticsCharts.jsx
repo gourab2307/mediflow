@@ -20,7 +20,8 @@ export function TrendChart({ title, rows, series, monetary = false, compact = fa
   const values = stacked
     ? sorted.map((entry) => series.reduce((sum, s) => sum + s.read(entry), 0))
     : sorted.flatMap((entry) => series.map((s) => s.read(entry))).filter((v) => Number.isSafeInteger(v) && v >= 0);
-  const max = Math.max(1, ...values);
+  const dataMax = Math.max(0, ...values);
+  const max = Math.max(1, dataMax);
   const axisMax = monetary ? max / 100 : max;
   const left = axisMax >= 1e12 ? 68 : axisMax >= 1e8 || monetary ? 56 : 38;
   const right = width - 12;
@@ -32,7 +33,7 @@ export function TrendChart({ title, rows, series, monetary = false, compact = fa
   const x = (i) => stacked ? left + step * (i + 0.5) : sorted.length <= 1 ? (left + right) / 2 : left + (right - left) * i / (sorted.length - 1);
   const y = (value) => bottom - (value / max) * (bottom - top);
   const format = monetary ? amount : count;
-  const ticks = [...new Set([0, monetary ? max / 2 : Math.ceil(max / 2), max])];
+  const ticks = dataMax === 0 ? [0] : [...new Set([0, ...(monetary && dataMax < 100 ? [] : [monetary ? max / 2 : Math.ceil(max / 2)]), max])];
   const inspect = (event) => {
     const box = event.currentTarget.getBoundingClientRect();
     const cursor = (event.clientX - box.left) * width / box.width;
@@ -50,7 +51,7 @@ export function TrendChart({ title, rows, series, monetary = false, compact = fa
         }}>
         <title id={id + '-title'}>{title}</title><desc id={id + '-desc'}>{interval === 'weekly' && 'Week labels mark Monday starts. '}Use Left and Right arrow keys to inspect each UTC bucket. Use Home and End to jump to the first or last bucket. Exact values and UTC dates appear below. {monetary && 'The axis shows approximate INR.'}</desc>
         {ticks.map((value) => <g key={value}><line x1={left} x2={right} y1={y(value)} y2={y(value)} stroke="var(--color-border)" strokeDasharray="3 4" />
-          <text x={left - 8} y={y(value) + 4} textAnchor="end" fill="currentColor" fontSize="10">{compactNumber.format(monetary ? value / 100 : value)}</text></g>)}
+          <text x={left - 8} y={y(value) + 4} textAnchor="end" fill="currentColor" fontSize="10">{monetary && dataMax < 100 ? (value / 100).toFixed(2) : compactNumber.format(monetary ? value / 100 : value)}</text></g>)}
         <line x1={x(index)} x2={x(index)} y1={top} y2={bottom} stroke="var(--color-text-muted)" strokeDasharray="2 4" opacity=".65" />
         {stacked ? <StackedBars rows={sorted} series={series} x={x} y={y} barWidth={barWidth} /> : series.map((s) => {
           const segments = [[]];
@@ -110,12 +111,14 @@ export function OutcomeChart({ outcomes, scheduled }) {
   </div>;
 }
 
-export function DepartmentChart({ departments }) {
+export function DepartmentChart({ departments, compactIds = false }) {
   const rows = [...departments.rows, ...(departments.other ? [departments.other] : []), ...(departments.unattributed ? [departments.unattributed] : [])];
+  const names = new Map();
+  for (const row of rows) names.set(row.name, (names.get(row.name) ?? 0) + 1);
   const max = Math.max(1, ...rows.map((row) => row.scheduled));
   return rows.length ? <ol className="space-y-4">{rows.map((row, i) => <li key={row.id ?? 'group-' + i}>
     <div className="mb-1.5 flex items-start justify-between gap-3 text-sm"><div className="min-w-0"><span className="block font-medium [overflow-wrap:anywhere]" title={row.name}>{row.name}</span>
-      {row.id && <span title={row.id} className="block text-[10px] text-mf-muted"><span className="sr-only">Department {row.id}. </span><span aria-hidden="true">Department …{row.id.slice(-6)}</span>{row.attribution === 'danglingReference' ? ' · directory record missing' : ''}</span>}</div><span className="shrink-0 font-semibold tabular-nums">{count(row.scheduled)}</span></div>
+      {row.id && (!compactIds || names.get(row.name) > 1 || row.attribution === 'danglingReference') && <span title={row.id} className="block text-[10px] text-mf-muted"><span className="sr-only">Department {row.id}. </span><span aria-hidden="true">Department …{row.id.slice(-6)}</span>{row.attribution === 'danglingReference' ? ' · directory record missing' : ''}</span>}</div><span className="shrink-0 font-semibold tabular-nums">{count(row.scheduled)}</span></div>
     <div aria-hidden="true" className="h-1.5 overflow-hidden rounded-full bg-mf-soft"><div className="h-full rounded-full bg-mf-accent" style={{ width: `${row.scheduled / max * 100}%` }} /></div>
   </li>)}</ol> : <p className="text-sm text-mf-muted">No department activity for this period.</p>;
 }
