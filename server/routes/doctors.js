@@ -6,6 +6,8 @@ const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { snapshotOptions } = require('../analytics/common');
+const { AvailableSlotsError, validateSlotDate, availableSlots } = require('../doctor/availableSlots');
 
 const router = express.Router();
 
@@ -178,6 +180,25 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
       success: false,
       message: error.message,
     });
+  }
+});
+
+router.get('/:id/available-slots', protect, authorize('admin', 'patient'), async (req, res) => {
+  res.set('Cache-Control', 'private, no-store');
+  if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid doctor ID.' });
+  if (Object.keys(req.query).length !== 1 || typeof req.query.date !== 'string') {
+    return res.status(400).json({ success: false, message: 'Provide one UTC date in YYYY-MM-DD format.' });
+  }
+  try {
+    const now = new Date();
+    const date = validateSlotDate(req.query.date, now);
+    const data = await mongoose.connection.transaction((session) =>
+      availableSlots(new mongoose.Types.ObjectId(req.params.id), date, session, now), snapshotOptions);
+    return res.status(200).json({ success: true, ...data });
+  } catch (error) {
+    if (error instanceof AvailableSlotsError || error.status === 400) return res.status(error.status).json({ success: false, message: error.message });
+    if (error.code === 50 || error.codeName === 'MaxTimeMSExpired') return res.status(503).json({ success: false, message: 'Slot query timed out. Retry later.' });
+    return res.status(500).json({ success: false, message: 'Unable to retrieve available slots.' });
   }
 });
 

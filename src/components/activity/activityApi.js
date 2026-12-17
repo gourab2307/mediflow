@@ -6,10 +6,10 @@ const timestamp = (value) => typeof value === 'string' && Number.isFinite(Date.p
 
 export const activityModules = ['Authentication', 'Patient', 'Appointment', 'Clinical', 'Billing', 'Inventory', 'Administration'];
 export const activityActions = {
-  Authentication: ['Register', 'Login'],
+  Authentication: ['Register', 'Login', 'DoctorPasswordChange'],
   Patient: ['Create', 'Update', 'Archive', 'Reactivate'],
   Appointment: ['Create', 'StatusChange'],
-  Clinical: ['DoctorCreate', 'DoctorUpdate', 'DoctorDeactivate', 'DoctorReactivate', 'DepartmentCreate', 'DepartmentUpdate', 'DepartmentDeactivate', 'DepartmentReactivate'],
+  Clinical: ['DoctorCreate', 'DoctorUpdate', 'DoctorDeactivate', 'DoctorReactivate', 'DepartmentCreate', 'DepartmentUpdate', 'DepartmentDeactivate', 'DepartmentReactivate', 'DoctorSelfProfileUpdate', 'DoctorSelfAvailabilityChange'],
   Billing: ['InvoiceIssue', 'InvoiceVoid', 'PaymentRecord'],
   Inventory: ['ItemCreate', 'ItemUpdate', 'ItemArchive', 'ItemReactivate', 'SupplierCreate', 'SupplierUpdate', 'SupplierArchive', 'SupplierReactivate', 'Quarantine', 'Release', 'Receipt', 'Issue', 'Adjustment', 'Disposal'],
   Administration: ['UserUpdate', 'ProfileUpdate', 'PasswordChange', 'HospitalSettingsUpdate'],

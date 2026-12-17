@@ -15,7 +15,9 @@ const tones = { Authentication: 'bg-mf-violet-soft text-mf-violet', Patient: 'bg
   Administration: 'bg-mf-violet-soft text-mf-violet' };
 const blank = { search: '', module: '', action: '', role: '', from: '', to: '', page: 1, limit: 10 };
 const actionLabel = (value) => ({ ProfileUpdate: 'Profile updated', PasswordChange: 'Password changed',
-  HospitalSettingsUpdate: 'Hospital information updated', UserUpdate: 'User account updated' })[value] ?? value.replace(/([a-z])([A-Z])/g, '$1 $2');
+  HospitalSettingsUpdate: 'Hospital information updated', UserUpdate: 'User account updated',
+  DoctorSelfProfileUpdate: 'Doctor profile updated', DoctorSelfAvailabilityChange: 'Doctor availability changed',
+  DoctorPasswordChange: 'Doctor password changed' })[value] ?? value.replace(/([a-z])([A-Z])/g, '$1 $2');
 
 function ActivityRow({ row }) {
   const Icon = icons[row.module] ?? Activity;

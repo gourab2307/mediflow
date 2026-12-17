@@ -5,6 +5,7 @@ import LandingPage from './pages/LandingPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
+import DoctorDashboard from './pages/DoctorDashboard.jsx';
 
 function App() {
   return (
@@ -26,7 +27,7 @@ function App() {
         <Route element={<ProtectedRoute allowedRoles={['doctor']} />}>
           <Route
             path="/doctor/dashboard"
-            element={<h1>Doctor Dashboard — Coming Soon</h1>}
+            element={<DoctorDashboard />}
           />
         </Route>
 

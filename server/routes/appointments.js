@@ -5,7 +5,11 @@ const Patient = require('../models/Patient');
 const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
+const DoctorAvailability = require('../models/DoctorAvailability');
+const DoctorScheduleException = require('../models/DoctorScheduleException');
+const { AvailableSlotsError, validateSlotDate, blockedByException, isBookableSlot } = require('../doctor/availableSlots');
 const { protect, authorize, getPatientTokenVersion } = require('../middleware/authMiddleware');
+const { resolveDoctorForAppointment, lockActiveDoctor, DoctorAccessError } = require('../middleware/doctorAuthorization');
 const { recordMutation } = require('../activity/recordMutation');
 
 const router = express.Router();
@@ -16,6 +20,7 @@ class AppointmentBookingError extends Error {
     this.status = status;
   }
 }
+class AppointmentStatusConflictError extends Error {}
 
 // @route   POST /api/appointments
 // @desc    Book a new appointment
@@ -210,11 +215,31 @@ router.post(
         const lockedDoctor = await Doctor.findOneAndUpdate(
           { _id: doctor, isActive: true },
           { $inc: { bookingLock: 1 } },
-          { new: true, session }
+          { returnDocument: 'after', session }
         );
 
         if (!lockedDoctor) {
           throw new AppointmentBookingError(409, 'Doctor is no longer available.');
+        }
+
+        // Schedule reads occur after the doctor lock in this booking transaction.
+        const availability = await DoctorAvailability.findOne({ doctor })
+          .select('timezone weeklyHours slotDurationMinutes').session(session).maxTimeMS(5000).lean();
+        const scheduleException = await DoctorScheduleException.findOne({ doctor, date: appointmentDay })
+          .select('fullDay blockedIntervals').session(session).maxTimeMS(5000).lean();
+        const requestedSlot = { startTime, endTime };
+        if (blockedByException(requestedSlot, scheduleException)) {
+          throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
+        }
+        const bookingNow = new Date();
+        if (availability) {
+          try { validateSlotDate(appointmentDay.toISOString().slice(0, 10), bookingNow); }
+          catch (error) {
+            if (error instanceof AvailableSlotsError || error.status === 400) {
+              throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
+            }
+            throw error;
+          }
         }
 
         // Check for overlapping appointments inside transaction
@@ -228,6 +253,10 @@ router.post(
 
         if (conflictingAppointment) {
           throw new AppointmentBookingError(409, 'Doctor already has an appointment during this time.');
+        }
+        if (availability && !isBookableSlot(availability, appointmentDay, requestedSlot,
+          { exception: scheduleException, appointments: [], now: bookingNow })) {
+          throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
         }
 
         const [appointment] = await Appointment.create(
@@ -257,6 +286,12 @@ router.post(
         appointment: createdAppointment,
       });
     } catch (error) {
+      if (error instanceof AvailableSlotsError) {
+        return res.status(error.status).json({ success: false, message: 'Doctor availability could not be validated.' });
+      }
+      if (error.hasErrorLabel?.('TransientTransactionError')) {
+        return res.status(409).json({ success: false, message: 'The requested appointment slot is unavailable.' });
+      }
       if (error instanceof AppointmentBookingError) {
         return res.status(error.status).json({
           success: false,
@@ -283,6 +318,7 @@ router.get(
   '/',
   protect,
   authorize('patient', 'doctor', 'admin'),
+  resolveDoctorForAppointment,
   async (req, res) => {
     try {
       let filter = {};
@@ -305,18 +341,7 @@ router.get(
 
       // Doctors can see only appointments assigned to them
       if (req.user.role === 'doctor') {
-        const doctorRecord = await Doctor.findOne({
-          userId: req.user._id,
-        });
-
-        if (!doctorRecord) {
-          return res.status(404).json({
-            success: false,
-            message: 'Doctor profile not found.',
-          });
-        }
-
-        filter.doctor = doctorRecord._id;
+        filter.doctor = req.doctorProfile._id;
       }
 
       // Admins have no additional filter and can see all appointments
@@ -350,6 +375,7 @@ router.patch(
   '/:id/status',
   protect,
   authorize('patient', 'doctor', 'admin'),
+  resolveDoctorForAppointment,
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -410,14 +436,7 @@ router.patch(
       }
 
       if (req.user.role === 'doctor') {
-        const doctorRecord = await Doctor.findOne({
-          userId: req.user._id,
-        });
-
-        if (
-          !doctorRecord ||
-          !appointment.doctor.equals(doctorRecord._id)
-        ) {
+        if (!appointment.doctor.equals(req.doctorProfile._id)) {
           return res.status(403).json({
             success: false,
             message: 'You can only manage your assigned appointments.',
@@ -478,11 +497,8 @@ router.patch(
         });
       }
 
-      if (status === 'Completed' && !consultationNotes?.trim()) {
-        return res.status(400).json({
-          success: false,
-          message: 'Consultation notes are required to complete an appointment.',
-        });
+      if (status === 'Completed') {
+        return res.status(409).json({ success: false, message: 'Complete appointments through consultation finalization.' });
       }
 
       if (
@@ -500,33 +516,27 @@ const updates = {
   status,
 };
 
-if (status === 'Completed') {
-  updates.consultationNotes = consultationNotes.trim();
-}
-
 if (status === 'Cancelled') {
   updates.cancellationReason = cancellationReason.trim();
 }
 
 const updatedAppointment = await mongoose.connection.transaction(async (session) => {
+  if (req.user.role === 'doctor') await lockActiveDoctor(req.user._id, req.doctorProfile._id, session);
   const updated = await Appointment.findOneAndUpdate(
-    { _id: id, status: appointment.status },
+    { _id: id, status: appointment.status, ...(req.user.role === 'doctor' ? { doctor: req.doctorProfile._id } : {}) },
     { $set: updates },
-    { new: true, runValidators: true, session }
+    { returnDocument: 'after', runValidators: true, session }
   );
-  if (updated) await recordMutation(req.user, 'Appointment', 'StatusChange', 'Appointment', updated._id, session);
+  if (!updated) throw new AppointmentStatusConflictError();
+  await recordMutation(req.user, 'Appointment', 'StatusChange', 'Appointment', updated._id, session);
   return updated;
 });
-await updatedAppointment?.populate('patient', 'name age gender phone')
-  .populate('doctor', 'name specialization')
-  .populate('department', 'name');
 
-if (!updatedAppointment) {
-  return res.status(409).json({
-    success: false,
-    message: 'Appointment was modified by another request. Please refresh and try again.',
-  });
-}
+await updatedAppointment.populate([
+  { path: 'patient', select: 'name age gender phone' },
+  { path: 'doctor', select: 'name specialization' },
+  { path: 'department', select: 'name' },
+]);
 
       return res.status(200).json({
         success: true,
@@ -534,6 +544,13 @@ if (!updatedAppointment) {
         appointment: updatedAppointment,
       });
     } catch (error) {
+      if (error instanceof AppointmentStatusConflictError) {
+        return res.status(409).json({ success: false,
+          message: 'Appointment was modified by another request. Please refresh and try again.' });
+      }
+      if (error instanceof DoctorAccessError) {
+        return res.status(403).json({ success: false, message: error.message });
+      }
       console.error('Update appointment status error:', error);
 
       return res.status(500).json({

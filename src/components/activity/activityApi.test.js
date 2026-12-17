@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { activityRequest, validActivityPage, utcDateError } from './activityApi.js';
+import { activityActions, activityRequest, validActivityPage, utcDateError } from './activityApi.js';
 
 const row = { id: 'activityLog:507f1f77bcf86cd799439011', source: 'activityLog', module: 'Patient', action: 'Create',
   summary: 'Patient profile created', timestamp: '2026-01-02T12:00:00.000Z',
@@ -17,6 +17,15 @@ test('Settings audit actions remain inspectable in the existing Activity Logs fe
   for (const action of ['ProfileUpdate', 'PasswordChange', 'HospitalSettingsUpdate']) {
     assert.equal(validActivityPage({ ...page, data: [{ ...row, module: 'Administration', action,
       summary: 'Administrator settings changed' }] }), true);
+  }
+});
+
+test('doctor settings actions are filterable and accepted in the Activity Logs feed', () => {
+  for (const [module, action] of [['Clinical', 'DoctorSelfProfileUpdate'],
+    ['Clinical', 'DoctorSelfAvailabilityChange'], ['Authentication', 'DoctorPasswordChange']]) {
+    assert.ok(activityActions[module].includes(action));
+    assert.equal(validActivityPage({ ...page, data: [{ ...row, module, action,
+      summary: 'Doctor settings changed', actor: { ...row.actor, role: 'doctor' } }] }), true);
   }
 });
 
