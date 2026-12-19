@@ -1,0 +1,9 @@
+import { ArrowRight } from 'lucide-react'
+import { DoctorIdentity, DoctorStatus } from './PublicDoctorCard.jsx'
+import { doctorFee } from './doctorPresentation.js'
+import PublicProfileDialog from './PublicProfileDialog.jsx'
+import PublicBookingLink from './PublicBookingLink.jsx'
+
+export default function PublicDoctorProfile({ detail, onClose, onRetry }) {
+  return <PublicProfileDialog title="Doctor profile" detail={detail} onClose={onClose} onRetry={onRetry}>{(doctor) => <><DoctorIdentity doctor={doctor} large /><div className="mt-5 flex flex-wrap items-center gap-2"><DoctorStatus status={doctor.availabilityStatus} /><span className="rounded-full bg-mf-soft px-2.5 py-1 text-xs font-semibold text-mf-muted">{doctor.department.name}</span></div><dl className="mt-6 grid grid-cols-2 gap-4 text-sm"><div><dt className="text-mf-muted">Qualification</dt><dd className="mt-1 font-semibold">{doctor.qualification}</dd></div><div><dt className="text-mf-muted">Experience</dt><dd className="mt-1 font-semibold">{doctor.experience} {doctor.experience === 1 ? 'year' : 'years'}</dd></div><div><dt className="text-mf-muted">Consultation fee</dt><dd className="mt-1 font-semibold tabular-nums">{doctorFee(doctor.consultationFee)}</dd></div></dl>{doctor.bio && <div className="mt-6"><h4 className="font-semibold">Professional bio</h4><p className="mt-2 whitespace-pre-wrap text-sm leading-7 text-mf-muted">{doctor.bio}</p></div>}<p className="mt-6 text-sm text-mf-muted">Doctor availability is a profile status. Open slots are checked only after sign-in.</p>{doctor.availabilityStatus === 'Available' && <PublicBookingLink doctorId={doctor.id} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-mf-accent px-5 py-2 font-semibold text-mf-on-accent">Book Appointment <ArrowRight size={17} aria-hidden="true" /></PublicBookingLink>}</>}</PublicProfileDialog>
+}

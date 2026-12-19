@@ -1,10 +1,11 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Menu, PanelLeftOpen, UserRound } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import PatientSidebar from '../components/patient/PatientSidebar.jsx';
 import { canLeavePatientModule } from '../components/patient/patientNavigation.js';
+import { bookingIntent } from '../components/public/bookingIntent.js';
 
 const PatientModulePlaceholder = lazy(() => import('../components/patient/PatientModulePlaceholder.jsx'));
 const PatientOverview = lazy(() => import('../components/patient/PatientOverview.jsx'));
@@ -25,10 +26,14 @@ const isDesktop = () => window.matchMedia(desktopQuery).matches;
 export default function PatientDashboard() {
   const { user, token, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const intent = bookingIntent(location.search);
   const desktop = useSyncExternalStore(subscribeDesktop, isDesktop, () => false);
   const [expanded, setExpanded] = useState(true);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [activePage, setActivePage] = useState('Overview');
+  const [activePage, setActivePage] = useState(() => bookingIntent(window.location.search).requested ? 'Book Appointment' : 'Overview');
+  const [bookingDoctorId, setBookingDoctorId] = useState(() => bookingIntent(window.location.search).doctorId);
+  const [invalidBookingDoctor] = useState(() => bookingIntent(window.location.search).invalidDoctor);
   const drawer = useRef(null);
   const menuButton = useRef(null);
   const unsavedGuard = useRef(null);
@@ -50,6 +55,12 @@ export default function PatientDashboard() {
     navigate('/auth');
   }, [allowLeave, logout, navigate]);
   const handleSessionExpired = useCallback(() => { logout(); navigate('/auth'); }, [logout, navigate]);
+  const clearBookingDoctorIntent = useCallback(() => setBookingDoctorId(null), []);
+
+  useEffect(() => {
+    if (!intent.requested) return;
+    navigate('/patient/dashboard', { replace: true });
+  }, [intent.requested, navigate]);
 
   useEffect(() => {
     const node = drawer.current;
@@ -98,6 +109,8 @@ export default function PatientDashboard() {
           {activePage === 'Overview' ? <PatientOverview token={token} user={user} onNavigate={selectPage}
             onLogout={handleSessionExpired} />
             : activePage === 'Book Appointment' ? <PatientBooking token={token} user={user}
+              initialDoctorId={bookingDoctorId} invalidBookingDoctor={invalidBookingDoctor}
+              onIntentHandled={clearBookingDoctorIntent}
               onNavigate={selectPage} registerUnsavedGuard={registerUnsavedGuard}
               onLogout={handleSessionExpired} />
             : activePage === 'My Appointments' ? <PatientAppointments token={token} onNavigate={selectPage}

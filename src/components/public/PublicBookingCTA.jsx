@@ -1,0 +1,14 @@
+import { motion, useInView, useReducedMotion } from 'motion/react'
+import { ArrowRight, HeartPulse } from 'lucide-react'
+import { useRef } from 'react'
+import MagneticLink from './MagneticLink.jsx'
+import usePublicBookingPath from './usePublicBookingPath.js'
+import ScrollReveal from './ScrollReveal.jsx'
+
+export default function PublicBookingCTA() {
+  const ref = useRef(null)
+  const bookingPath = usePublicBookingPath()
+  const visible = useInView(ref, { margin: '100px' })
+  const reduceMotion = useReducedMotion()
+  return <section id="get-started" aria-labelledby="public-booking-heading" className="relative overflow-hidden bg-[#f7fbfa] px-5 pb-24 pt-12 text-mf-text dark:bg-[#060d15] sm:px-8 sm:pb-28 sm:pt-16"><div ref={ref} className="relative mx-auto max-w-7xl overflow-hidden rounded-[2rem] border border-mf-accent-line/65 bg-mf-surface/90 px-6 py-16 text-center shadow-[0_28px_90px_rgba(3,35,49,0.13)] dark:bg-[#0b1c29] dark:shadow-[0_28px_90px_rgba(0,0,0,0.32)] sm:px-12 sm:py-20"><motion.div aria-hidden="true" className="pointer-events-none absolute inset-x-[7%] -top-44 h-80 rounded-[50%] bg-[radial-gradient(ellipse_at_center,rgba(20,184,166,0.28),transparent_72%)] blur-2xl dark:bg-[radial-gradient(ellipse_at_center,rgba(32,205,187,0.3),transparent_72%)]" animate={visible && !reduceMotion ? { opacity: [0.65, 1, 0.65], scale: [1, 1.07, 1] } : { opacity: 0.65, scale: 1 }} transition={{ duration: visible && !reduceMotion ? 10 : 0.2, repeat: visible && !reduceMotion ? Infinity : 0, ease: 'easeInOut' }} /><div aria-hidden="true" className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-mf-accent-soft/30 to-transparent" /><ScrollReveal className="relative"><span className="mx-auto flex size-14 items-center justify-center rounded-2xl border border-mf-accent-line bg-mf-accent-soft text-mf-accent"><HeartPulse size={28} aria-hidden="true" /></span><p className="mt-6 text-xs font-bold uppercase tracking-[0.2em] text-mf-accent">Your next step</p><h2 id="public-booking-heading" className="mx-auto mt-3 max-w-3xl text-3xl font-bold tracking-tight sm:text-5xl">A more connected care experience starts here.</h2><p className="mx-auto mt-5 max-w-xl leading-7 text-mf-muted">Create a patient account to discover doctors and request an available appointment. Already registered? Sign in to continue.</p><div className="mt-8 flex flex-wrap justify-center gap-3"><MagneticLink to={bookingPath} className="gap-2 rounded-xl bg-mf-accent px-6 py-3 font-semibold text-mf-on-accent hover:bg-mf-accent-hover focus-visible:outline-2 focus-visible:outline-mf-accent">Book Appointment <ArrowRight size={18} aria-hidden="true" /></MagneticLink><MagneticLink to="/auth" className="rounded-xl border border-mf-border bg-mf-surface/85 px-6 py-3 font-semibold text-mf-text hover:border-mf-accent-line hover:text-mf-accent focus-visible:outline-2 focus-visible:outline-mf-accent">Sign in</MagneticLink></div></ScrollReveal></div></section>
+}

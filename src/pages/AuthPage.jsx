@@ -2,9 +2,11 @@
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
+import { bookingIntent, patientBookingPath } from '../components/public/bookingIntent.js';
 
 function AuthPage() {
   const [searchParams] = useSearchParams();
+  const intent = bookingIntent(searchParams.toString());
   const [isLogin, setIsLogin] = useState(searchParams.get('mode') !== 'register');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -66,7 +68,7 @@ function AuthPage() {
         } else if (user.role === 'doctor') {
           navigate('/doctor/dashboard');
         } else {
-          navigate('/patient/dashboard');
+          navigate(intent.requested ? patientBookingPath(intent) : '/patient/dashboard', { replace: true });
         }
       } else {
         setIsLogin(true);
@@ -96,10 +98,11 @@ function AuthPage() {
         </h1>
 
         <p className="mt-2 text-sm text-mf-muted">
-          {isLogin
+          {intent.requested ? 'Sign in or register to continue your appointment request.' : isLogin
             ? 'Log in to continue to MediFlow.'
             : 'Register as a patient to get started.'}
         </p>
+        {intent.invalidDoctor && <p role="status" className="mt-3 text-sm text-mf-muted">The selected doctor link is invalid. You can choose a doctor after signing in.</p>}
 
         {error && (
           <p role="alert" className="mt-4 rounded-lg bg-mf-danger-soft p-3 text-sm text-mf-danger">

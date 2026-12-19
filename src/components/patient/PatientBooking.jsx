@@ -24,7 +24,7 @@ function DoctorCard({ doctor, selected, onSelect, onDetails }) {
   </article>;
 }
 
-export default function PatientBooking({ token, user, onLogout, onNavigate, registerUnsavedGuard }) {
+export default function PatientBooking({ token, user, onLogout, onNavigate, registerUnsavedGuard, initialDoctorId, invalidBookingDoctor = false, onIntentHandled }) {
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [departmentId, setDepartmentId] = useState('');
@@ -34,6 +34,8 @@ export default function PatientBooking({ token, user, onLogout, onNavigate, regi
   const [list, setList] = useState({ loading: true, data: null, error: null });
   const [departments, setDepartments] = useState({ loading: true, data: null, error: null });
   const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [intentNotice, setIntentNotice] = useState(invalidBookingDoctor ? 'The selected doctor link is invalid. Choose a doctor below.' : '');
+  const [intentLoading, setIntentLoading] = useState(Boolean(initialDoctorId));
   const [stage, setStage] = useState(0);
   const [selectedDate, setSelectedDate] = useState(null);
   const [selectedSlot, setSelectedSlot] = useState(null);
@@ -49,6 +51,20 @@ export default function PatientBooking({ token, user, onLogout, onNavigate, regi
   const detailTrigger = useRef(null);
   useEffect(() => registerUnsavedGuard(() => Boolean(!bookingResult &&
     (selectedDoctor || reason.trim()))), [registerUnsavedGuard, bookingResult, selectedDoctor, reason]);
+  useEffect(() => {
+    if (!initialDoctorId) return undefined;
+    const controller = new AbortController();
+    doctorDetailRequest(initialDoctorId, token, controller.signal).then((doctor) => {
+      if (controller.signal.aborted) return;
+      if (canSelectDoctor(doctor)) { setSelectedDoctor(doctor); setIntentNotice('Doctor selected. Choose a date and an available slot to continue.'); }
+      else setIntentNotice('This doctor is currently unavailable for new bookings. Choose another doctor below.');
+    }).catch((error) => {
+      if (controller.signal.aborted) return;
+      if (error.status === 401) { onLogout(); return; }
+      setIntentNotice(error.status === 404 ? 'This doctor is no longer listed. Choose another doctor below.' : 'Could not verify the selected doctor. Choose a doctor below.');
+    }).finally(() => { if (!controller.signal.aborted) { setIntentLoading(false); onIntentHandled?.(); } });
+    return () => controller.abort();
+  }, [initialDoctorId, token, onLogout, onIntentHandled]);
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search), 300);
     return () => clearTimeout(timer);
@@ -115,7 +131,9 @@ export default function PatientBooking({ token, user, onLogout, onNavigate, regi
     <section className={panel + ' bg-gradient-to-br from-mf-surface to-mf-accent-soft'}><p className="text-xs font-bold uppercase tracking-[0.16em] text-mf-accent">Patient booking</p>
       <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Book an appointment</h2><p className="mt-2 text-sm text-mf-muted">Find a doctor and review their professional profile before choosing a UTC date and time.</p></section>
     {steps}
-    {selectedDoctor && <section className={panel} aria-label="Selected doctor"><p className="text-xs font-bold uppercase tracking-wide text-mf-accent">Selected doctor</p><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{selectedDoctor.name}</p><p className="text-sm text-mf-muted">{selectedDoctor.specialization} · {selectedDoctor.department.name}</p></div><button type="button" onClick={() => chooseDoctor(null)} className="text-sm font-semibold text-mf-accent hover:underline focus-visible:outline-2 focus-visible:outline-mf-accent">Change selection</button></div><p className="mt-3 text-xs text-mf-muted">Available status does not guarantee an open appointment slot.</p><button type="button" onClick={() => setStage(1)} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-mf-accent px-4 py-2.5 text-sm font-semibold text-mf-on-accent focus-visible:outline-2 focus-visible:outline-mf-accent">Choose date and time <ArrowRight size={16} aria-hidden="true" /></button></section>}
+    {intentLoading && <p role="status" className={panel + ' text-sm text-mf-muted'}>Verifying selected doctor…</p>}
+    {intentNotice && !intentLoading && <p role="status" className={panel + ' text-sm text-mf-muted'}>{intentNotice}</p>}
+    {selectedDoctor && <section className={panel} aria-label="Selected doctor"><p className="text-xs font-bold uppercase tracking-wide text-mf-accent">Selected doctor</p><div className="mt-2 flex flex-wrap items-center justify-between gap-3"><div><p className="font-bold">{selectedDoctor.name}</p><p className="text-sm text-mf-muted">{selectedDoctor.specialization} · {selectedDoctor.department.name}</p></div><button type="button" onClick={() => { chooseDoctor(null); setIntentNotice(''); }} className="text-sm font-semibold text-mf-accent hover:underline focus-visible:outline-2 focus-visible:outline-mf-accent">Change selection</button></div><p className="mt-3 text-xs text-mf-muted">Available status does not guarantee an open appointment slot.</p><button type="button" onClick={() => setStage(1)} className="mt-3 inline-flex items-center gap-2 rounded-xl bg-mf-accent px-4 py-2.5 text-sm font-semibold text-mf-on-accent focus-visible:outline-2 focus-visible:outline-mf-accent">Choose date and time <ArrowRight size={16} aria-hidden="true" /></button></section>}
     <section className={panel} aria-label="Find a doctor"><div className="flex flex-wrap items-baseline justify-between gap-3"><h3 className="font-bold">Find a doctor</h3><p className="text-xs text-mf-muted">Search by name or specialization</p></div>
       <div className="mt-4 grid gap-3 md:grid-cols-3"><label className="min-w-0 text-xs font-semibold text-mf-muted">Search<input value={search} onChange={(event) => { setSearch(event.target.value.slice(0, 80)); setPage(1); }} placeholder="Doctor or specialization" className={input + ' mt-1'} /></label>
         <label className="min-w-0 text-xs font-semibold text-mf-muted">Department<select value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setPage(1); }} className={input + ' mt-1'}><option value="">All departments</option>{departments.data?.map((row) => <option value={row.id} key={row.id}>{row.name}</option>)}</select></label>

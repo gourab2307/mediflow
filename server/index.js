@@ -20,6 +20,7 @@ const settingsRoutes = require('./routes/settings');
 const dashboardRoutes = require('./routes/dashboard');
 const doctorOverviewRoutes = require('./routes/doctor');
 const patientRoutes = require('./routes/patient');
+const publicRoutes = require('./routes/public');
 const { recordMutation } = require('./activity/recordMutation');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
@@ -32,6 +33,7 @@ app.use('/api/billing', billingRoutes);
 app.use('/api/inventory', inventoryRoutes);
 app.use(express.json());
 app.use('/api/auth', authRoutes);
+app.use('/api/public', publicRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);

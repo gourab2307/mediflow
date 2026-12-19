@@ -2,6 +2,8 @@
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
 import LandingPage from './pages/LandingPage.jsx';
+import PublicDoctorsPage from './pages/PublicDoctorsPage.jsx';
+import PublicDepartmentsPage from './pages/PublicDepartmentsPage.jsx';
 import AuthPage from './pages/AuthPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import AdminDashboard from './pages/AdminDashboard.jsx';
@@ -14,6 +16,8 @@ function App() {
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<LandingPage />} />
+        <Route path="/doctors" element={<PublicDoctorsPage />} />
+        <Route path="/departments" element={<PublicDepartmentsPage />} />
         <Route path="/auth" element={<AuthPage />} />
 
         {/* Patient routes */}
