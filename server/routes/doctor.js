@@ -7,6 +7,7 @@ const { doctorOverview, DoctorOverviewError } = require('../doctor/overview');
 const { DoctorAppointmentError, readAppointmentFilters, doctorAppointments, doctorAppointmentDetail } = require('../doctor/appointments');
 const { readPatientFilters, doctorPatients, doctorPatientDetail, doctorPatientHistory } = require('../doctor/patients');
 const { ConsultationError, consultationRead, saveDraft, finalize } = require('../doctor/consultations');
+const { MedicalRecordReleaseError, readMedicalRecordRelease, releaseMedicalRecord } = require('../doctor/medicalRecordRelease');
 const { DoctorAccessError } = require('../middleware/doctorAuthorization');
 const { PrescriptionPdfError, readPrescription, renderPrescriptionPdf } = require('../doctor/prescriptionPdf');
 const { ScheduleError, utcDate, exceptionRange, readAvailability, writeAvailability, listExceptions, putException, deleteException } = require('../doctor/scheduling');
@@ -132,6 +133,42 @@ router.get('/consultations/:appointmentId', async (req, res) => {
       (session) => consultationRead(req.user._id, id, session), snapshotOptions);
     return res.status(200).json({ success: true, data });
   } catch (error) { return sendConsultationError(res, error); }
+});
+
+function sendReleaseError(res, error) {
+  if (error instanceof MedicalRecordReleaseError || error instanceof DoctorAppointmentError || error instanceof DoctorAccessError) {
+    return res.status(error.status).json({ success: false, message: error.message });
+  }
+  if (error.code === 11000 || error.hasErrorLabel?.('TransientTransactionError')) {
+    return res.status(409).json({ success: false, message: 'Medical record release changed. Refresh and retry.' });
+  }
+  if (error.code === 50 || error.codeName === 'MaxTimeMSExpired') {
+    return res.status(503).json({ success: false, message: 'Medical record release timed out. Retry later.' });
+  }
+  return res.status(500).json({ success: false, message: 'Unable to process medical record release.' });
+}
+
+router.get('/consultations/:appointmentId/release', async (req, res) => {
+  const id = consultationId(req, res); if (!id) return;
+  try {
+    const data = await mongoose.connection.transaction(
+      (session) => readMedicalRecordRelease(req.user._id, id, session), snapshotOptions);
+    return res.status(200).json({ success: true, data });
+  } catch (error) { return sendReleaseError(res, error); }
+});
+
+router.post('/consultations/:appointmentId/release', async (req, res) => {
+  const id = consultationId(req, res); if (!id) return;
+  const body = req.body;
+  if (!body || typeof body !== 'object' || Array.isArray(body) ||
+      Object.keys(body).length !== 1 || body.confirmRelease !== true) {
+    return res.status(400).json({ success: false, message: 'Confirm release with { "confirmRelease": true } only.' });
+  }
+  try {
+    const result = await mongoose.connection.transaction(
+      (session) => releaseMedicalRecord(req.user, id, session), snapshotOptions);
+    return res.status(result.created ? 201 : 200).json({ success: true, data: result.data });
+  } catch (error) { return sendReleaseError(res, error); }
 });
 
 router.put('/consultations/:appointmentId/draft', async (req, res) => {

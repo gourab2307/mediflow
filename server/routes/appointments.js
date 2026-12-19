@@ -2,25 +2,21 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Patient = require('../models/Patient');
-const User = require('../models/User');
-const Doctor = require('../models/Doctor');
-const Department = require('../models/Department');
-const DoctorAvailability = require('../models/DoctorAvailability');
-const DoctorScheduleException = require('../models/DoctorScheduleException');
-const { AvailableSlotsError, validateSlotDate, blockedByException, isBookableSlot } = require('../doctor/availableSlots');
-const { protect, authorize, getPatientTokenVersion } = require('../middleware/authMiddleware');
-const { resolveDoctorForAppointment, lockActiveDoctor, DoctorAccessError } = require('../middleware/doctorAuthorization');
-const { recordMutation } = require('../activity/recordMutation');
+const { resolveDoctorForAppointment, DoctorAccessError } = require('../middleware/doctorAuthorization');
+const { protect, authorize } = require('../middleware/authMiddleware');
+const { AvailableSlotsError } = require('../doctor/availableSlots');
+const { canTransition, transitionAppointment, AppointmentStatusConflictError } = require('../appointments/statusTransition');
+const { bookAppointment, AppointmentBookingError } = require('../appointments/bookAppointment');
+const { resolveActivePatient } = require('../middleware/patientAuthorization');
+const { patientAppointment } = require('../appointments/patientSerializer');
 
 const router = express.Router();
 
-class AppointmentBookingError extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
+function resolvePatientForAppointment(req, res, next) {
+  if (req.user.role !== 'patient') return next();
+  res.set('Cache-Control', 'private, no-store');
+  return resolveActivePatient(req, res, next);
 }
-class AppointmentStatusConflictError extends Error {}
 
 // @route   POST /api/appointments
 // @desc    Book a new appointment
@@ -31,6 +27,7 @@ router.post(
   '/',
   protect,
   authorize('patient', 'admin'),
+  resolvePatientForAppointment,
   async (req, res) => {
     try {
       const {
@@ -138,152 +135,17 @@ router.post(
       }
 
       const selfBooking = req.user.role === 'patient';
-      const patientFilter = selfBooking
-        ? { _id: patient, userId: req.user._id }
-        : { _id: patient };
+      const createdAppointment = await bookAppointment(req,
+        { patient, doctor, department, startTime, endTime, type, reason }, appointmentDay);
 
-      const createdAppointment = await mongoose.connection.transaction(async (session) => {
-        const patientRecord = await Patient.findOne(patientFilter).session(session).lean();
-        if (!patientRecord) {
-          throw selfBooking
-            ? new AppointmentBookingError(403, 'You can only book appointments for yourself.')
-            : new AppointmentBookingError(404, 'Patient not found.');
-        }
-        if (patientRecord.isArchived === true) {
-          throw new AppointmentBookingError(409, 'Appointments cannot be booked for an archived patient.');
-        }
-
-        const { bookingVersion = 0 } = patientRecord;
-        if (
-          !Number.isSafeInteger(bookingVersion) ||
-          bookingVersion < 0 ||
-          bookingVersion >= Number.MAX_SAFE_INTEGER
-        ) {
-          throw new AppointmentBookingError(409, 'Patient booking version is invalid or has reached its limit.');
-        }
-
-        // Archiving writes to this same patient document. Always lock the patient first.
-        const patientLock = await Patient.updateOne(
-          { ...patientFilter, isArchived: { $ne: true } },
-          { $inc: { bookingVersion: 1 } },
-          { session }
-        );
-        if (patientLock.matchedCount === 0) {
-          throw new AppointmentBookingError(409, 'Patient is no longer available for booking.');
-        }
-
-        if (selfBooking) {
-          const account = await User.findById(patientRecord.userId)
-            .select('role isActive patientArchiveSuspended patientTokenVersion')
-            .session(session)
-            .lean();
-
-          if (
-            !account ||
-            account.role !== 'patient' ||
-            account.isActive === false ||
-            account.patientArchiveSuspended === true
-          ) {
-            throw new AppointmentBookingError(403, 'This patient account is no longer allowed to book appointments.');
-          }
-
-          // protect verified the JWT against this request's user snapshot before booking began.
-          const verifiedVersion = getPatientTokenVersion(req.user);
-          const currentVersion = getPatientTokenVersion(account);
-          if (verifiedVersion === undefined || verifiedVersion !== currentVersion) {
-            throw new AppointmentBookingError(401, 'Invalid or expired authentication token. Please log in again.');
-          }
-        }
-
-        const doctorRecord = await Doctor.findById(doctor).session(session);
-        if (!doctorRecord || doctorRecord.isActive === false) {
-          throw new AppointmentBookingError(404, 'Doctor not found or inactive.');
-        }
-
-        const departmentRecord = await Department.findById(department).session(session);
-        if (
-          doctorRecord.availabilityStatus !== 'Available' ||
-          !departmentRecord ||
-          departmentRecord.isActive === false ||
-          !doctorRecord.department ||
-          !doctorRecord.department.equals(departmentRecord._id)
-        ) {
-          throw new AppointmentBookingError(400, 'Doctor or department is unavailable.');
-        }
-
-        // The doctor lock serializes overlapping bookings for that doctor.
-        const lockedDoctor = await Doctor.findOneAndUpdate(
-          { _id: doctor, isActive: true },
-          { $inc: { bookingLock: 1 } },
-          { returnDocument: 'after', session }
-        );
-
-        if (!lockedDoctor) {
-          throw new AppointmentBookingError(409, 'Doctor is no longer available.');
-        }
-
-        // Schedule reads occur after the doctor lock in this booking transaction.
-        const availability = await DoctorAvailability.findOne({ doctor })
-          .select('timezone weeklyHours slotDurationMinutes').session(session).maxTimeMS(5000).lean();
-        const scheduleException = await DoctorScheduleException.findOne({ doctor, date: appointmentDay })
-          .select('fullDay blockedIntervals').session(session).maxTimeMS(5000).lean();
-        const requestedSlot = { startTime, endTime };
-        if (blockedByException(requestedSlot, scheduleException)) {
-          throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
-        }
-        const bookingNow = new Date();
-        if (availability) {
-          try { validateSlotDate(appointmentDay.toISOString().slice(0, 10), bookingNow); }
-          catch (error) {
-            if (error instanceof AvailableSlotsError || error.status === 400) {
-              throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
-            }
-            throw error;
-          }
-        }
-
-        // Check for overlapping appointments inside transaction
-        const conflictingAppointment = await Appointment.findOne({
-          doctor,
-          appointmentDate: appointmentDay,
-          status: { $in: ['Pending', 'Confirmed'] },
-          startTime: { $lt: endTime },
-          endTime: { $gt: startTime },
-        }).session(session);
-
-        if (conflictingAppointment) {
-          throw new AppointmentBookingError(409, 'Doctor already has an appointment during this time.');
-        }
-        if (availability && !isBookableSlot(availability, appointmentDay, requestedSlot,
-          { exception: scheduleException, appointments: [], now: bookingNow })) {
-          throw new AppointmentBookingError(409, 'The requested appointment slot is unavailable.');
-        }
-
-        const [appointment] = await Appointment.create(
-          [
-            {
-              patient,
-              doctor,
-              department,
-              bookedBy: req.user._id,
-              appointmentDate: appointmentDay,
-              startTime,
-              endTime,
-              type: type || 'In-Person',
-              reason: reason.trim(),
-            },
-          ],
-          { session }
-        );
-        await recordMutation(req.user, 'Appointment', 'Create', 'Appointment', appointment._id, session);
-
-        return appointment;
-      }, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
-
+      if (selfBooking) await createdAppointment.populate([
+        { path: 'doctor', select: 'name specialization' },
+        { path: 'department', select: 'name' },
+      ]);
       return res.status(201).json({
         success: true,
         message: 'Appointment booked successfully.',
-        appointment: createdAppointment,
+        appointment: selfBooking ? patientAppointment(createdAppointment) : createdAppointment,
       });
     } catch (error) {
       if (error instanceof AvailableSlotsError) {
@@ -319,24 +181,14 @@ router.get(
   protect,
   authorize('patient', 'doctor', 'admin'),
   resolveDoctorForAppointment,
+  resolvePatientForAppointment,
   async (req, res) => {
     try {
       let filter = {};
 
       // Patients can see only their own appointments
       if (req.user.role === 'patient') {
-        const patientRecord = await Patient.findOne({
-          userId: req.user._id,
-        });
-
-        if (!patientRecord) {
-          return res.status(404).json({
-            success: false,
-            message: 'Patient profile not found.',
-          });
-        }
-
-        filter.patient = patientRecord._id;
+        filter.patient = req.patientProfile._id;
       }
 
       // Doctors can see only appointments assigned to them
@@ -345,16 +197,18 @@ router.get(
       }
 
       // Admins have no additional filter and can see all appointments
-      const appointments = await Appointment.find(filter)
-        .populate('patient', 'name age gender phone')
-        .populate('doctor', 'name specialization')
-        .populate('department', 'name')
+      const patientRequest = req.user.role === 'patient';
+      const appointments = await (patientRequest
+        ? Appointment.find(filter).select('_id doctor department appointmentDate startTime endTime type status reason')
+          .populate('doctor', 'name specialization').populate('department', 'name')
+        : Appointment.find(filter).populate('patient', 'name age gender phone')
+          .populate('doctor', 'name specialization').populate('department', 'name'))
         .sort({ appointmentDate: -1, startTime: -1 });
 
       return res.status(200).json({
         success: true,
         count: appointments.length,
-        data: appointments,
+        data: patientRequest ? appointments.map(patientAppointment) : appointments,
       });
     } catch (error) {
       console.error('Get appointments error:', error);
@@ -376,6 +230,7 @@ router.patch(
   protect,
   authorize('patient', 'doctor', 'admin'),
   resolveDoctorForAppointment,
+  resolvePatientForAppointment,
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -413,14 +268,7 @@ router.patch(
 
       // Verify who owns or is assigned to this appointment
       if (req.user.role === 'patient') {
-        const patientRecord = await Patient.findOne({
-          userId: req.user._id,
-        });
-
-        if (
-          !patientRecord ||
-          !appointment.patient.equals(patientRecord._id)
-        ) {
+        if (!appointment.patient.equals(req.patientProfile._id)) {
           return res.status(403).json({
             success: false,
             message: 'You can only manage your own appointments.',
@@ -452,15 +300,7 @@ router.patch(
       }
 
       // Validate appointment status transitions
-      const validTransitions = {
-        Pending: ['Confirmed', 'Rejected', 'Cancelled'],
-        Confirmed: ['Completed', 'Cancelled'],
-        Rejected: [],
-        Completed: [],
-        Cancelled: [],
-      };
-
-      if (!validTransitions[appointment.status]?.includes(status)) {
+      if (!canTransition(appointment.status, status)) {
         return res.status(400).json({
           success: false,
           message: `Cannot change appointment from ${appointment.status} to ${status}.`,
@@ -512,28 +352,11 @@ router.patch(
       }
 
       // Atomically update appointment status
-const updates = {
-  status,
-};
-
-if (status === 'Cancelled') {
-  updates.cancellationReason = cancellationReason.trim();
-}
-
-const updatedAppointment = await mongoose.connection.transaction(async (session) => {
-  if (req.user.role === 'doctor') await lockActiveDoctor(req.user._id, req.doctorProfile._id, session);
-  const updated = await Appointment.findOneAndUpdate(
-    { _id: id, status: appointment.status, ...(req.user.role === 'doctor' ? { doctor: req.doctorProfile._id } : {}) },
-    { $set: updates },
-    { returnDocument: 'after', runValidators: true, session }
-  );
-  if (!updated) throw new AppointmentStatusConflictError();
-  await recordMutation(req.user, 'Appointment', 'StatusChange', 'Appointment', updated._id, session);
-  return updated;
-});
+      const updatedAppointment = await transitionAppointment(
+        req, appointment, status, status === 'Cancelled' ? cancellationReason.trim() : undefined);
 
 await updatedAppointment.populate([
-  { path: 'patient', select: 'name age gender phone' },
+  ...(req.user.role === 'patient' ? [] : [{ path: 'patient', select: 'name age gender phone' }]),
   { path: 'doctor', select: 'name specialization' },
   { path: 'department', select: 'name' },
 ]);
@@ -541,7 +364,7 @@ await updatedAppointment.populate([
       return res.status(200).json({
         success: true,
         message: `Appointment ${status.toLowerCase()} successfully.`,
-        appointment: updatedAppointment,
+        appointment: req.user.role === 'patient' ? patientAppointment(updatedAppointment) : updatedAppointment,
       });
     } catch (error) {
       if (error instanceof AppointmentStatusConflictError) {

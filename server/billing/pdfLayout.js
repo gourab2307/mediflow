@@ -194,7 +194,7 @@ function layoutInvoice(doc, invoice, payments, generatedAt) {
     layout.section('Payment history');
     layout.paragraph('No recorded payments.');
   }
-  layout.footer('  |  Administrative billing record');
+  layout.footer(invoice.patientCopy ? '  |  Patient billing copy' : '  |  Administrative billing record');
 }
 
 function layoutReceipt(doc, invoice, payment, generatedAt) {
@@ -209,15 +209,15 @@ function layoutReceipt(doc, invoice, payment, generatedAt) {
     ['Payment date (UTC)', day(payment.paymentDate)],
     ['Payment method', text(payment.method)],
     ['Payment status', text(payment.status)],
-    ['Recorded by', payment.recordedByName ? pdfIssuerText(payment.recordedByName) :
-      payment.recorder?.name ? text(payment.recorder.name) : 'Unavailable'],
-    ...payment.transactionReference ? [['Transaction reference', text(payment.transactionReference)]] : [],
+    ...(!invoice.patientCopy ? [[ 'Recorded by', payment.recordedByName ? pdfIssuerText(payment.recordedByName) :
+      payment.recorder?.name ? text(payment.recorder.name) : 'Unavailable' ]] : []),
+    ...(!invoice.patientCopy && payment.transactionReference ? [['Transaction reference', text(payment.transactionReference)]] : []),
   ]);
   layout.table(null, [
     { heading: 'Recorded payment', width: 371 },
     { heading: 'Amount', width: 140, align: 'right' },
   ], [['Amount received in ' + text(payment.currency), money(payment.amountPaise)]], { summary: true });
-  if (payment.remarks) {
+  if (!invoice.patientCopy && payment.remarks) {
     layout.section('Remarks');
     layout.paragraph(text(payment.remarks));
   }

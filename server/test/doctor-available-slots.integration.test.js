@@ -14,7 +14,7 @@ test('authenticated available slots respect UTC schedules, leave and bookings', 
   const department = await Department.create({ name: 'General', isActive: true });
   const doctor = await Doctor.create({ userId: doctorUser._id, name: 'Doctor', specialization: 'General', qualification: 'MD',
     experience: 1, phone: 'PRIVATE', department: department._id, consultationFee: 100, isActive: true, availabilityStatus: 'Available' });
-  const patient = await Patient.create({ name: 'PRIVATE PATIENT', age: 30, gender: 'Other', phone: 'PRIVATE PHONE' });
+  const patient = await Patient.create({ userId: patientUser._id, name: 'PRIVATE PATIENT', age: 30, gender: 'Other', phone: 'PRIVATE PHONE' });
   const get = async (path, user) => {
     const response = await fetch(baseUrl + path, { headers: user ? { Authorization: 'Bearer ' + jwt.sign({ sub: user.id }, process.env.JWT_SECRET) } : {} });
     return { status: response.status, body: await response.json(), headers: response.headers };

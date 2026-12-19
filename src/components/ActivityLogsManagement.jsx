@@ -1,39 +1,34 @@
-import { useCallback, useState } from 'react';
-import { Activity, CalendarDays, ClipboardList, CreditCard, Package, RefreshCw, Settings,
-  RotateCcw, Search, ShieldCheck, Stethoscope, UserRound } from 'lucide-react';
+import { createElement, useCallback, useState } from 'react';
+import { ClipboardList, RefreshCw, RotateCcw, Search } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { Button, Empty, Field, InlineError, Loading, Pager } from './billing/BillingUi.jsx';
 import { inputClass, useDebouncedValue } from './billing/billingApi.js';
 import { useInventoryRead } from './inventory/inventoryApi.js';
 import { activityActions, activityModules, activityRequest, utcDateError } from './activity/activityApi.js';
+import { activityActionLabel, activityIcon, activityRoleLabels, activityRoleStyles,
+  safeActivityView } from './activity/activityPresentation.js';
 
-const icons = { Authentication: ShieldCheck, Patient: UserRound, Appointment: CalendarDays,
-  Clinical: Stethoscope, Billing: CreditCard, Inventory: Package, Administration: Settings };
 const tones = { Authentication: 'bg-mf-violet-soft text-mf-violet', Patient: 'bg-mf-accent-soft text-mf-accent',
   Appointment: 'bg-mf-info-soft text-mf-info', Clinical: 'bg-mf-success-soft text-mf-success',
   Billing: 'bg-mf-warn-soft text-mf-warn', Inventory: 'bg-mf-info-soft text-mf-info',
   Administration: 'bg-mf-violet-soft text-mf-violet' };
 const blank = { search: '', module: '', action: '', role: '', from: '', to: '', page: 1, limit: 10 };
-const actionLabel = (value) => ({ ProfileUpdate: 'Profile updated', PasswordChange: 'Password changed',
-  HospitalSettingsUpdate: 'Hospital information updated', UserUpdate: 'User account updated',
-  DoctorSelfProfileUpdate: 'Doctor profile updated', DoctorSelfAvailabilityChange: 'Doctor availability changed',
-  DoctorPasswordChange: 'Doctor password changed' })[value] ?? value.replace(/([a-z])([A-Z])/g, '$1 $2');
-
-function ActivityRow({ row }) {
-  const Icon = icons[row.module] ?? Activity;
+function ActivityRow({ row: record }) {
+  const row = safeActivityView(record);
   const timestamp = new Date(row.timestamp);
   const when = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(timestamp);
   return <li className="min-w-0 rounded-2xl border border-mf-border bg-mf-surface p-4 shadow-sm @lg:p-5">
     <div className="flex min-w-0 items-start gap-3">
       <span className={'grid size-10 shrink-0 place-items-center rounded-xl ' + (tones[row.module] ?? tones.Administration)}>
-        <Icon size={19} aria-hidden="true" />
+        {createElement(activityIcon(row.module, row.action), { size: 19, 'aria-hidden': true })}
       </span>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
           <h3 className="min-w-0 text-sm font-semibold leading-6 [overflow-wrap:anywhere] @lg:text-base">{row.summary}</h3>
           <span className="rounded-full border border-mf-border bg-mf-soft px-2.5 py-0.5 text-xs font-semibold text-mf-secondary">{row.module}</span>
         </div>
-        <p className="mt-1 text-xs leading-5 text-mf-muted [overflow-wrap:anywhere]">{actionLabel(row.action)} <span aria-hidden="true">·</span> {row.actor.name} <span aria-hidden="true">·</span> <span className="capitalize">{row.actor.role}</span></p>
+        <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs leading-5 text-mf-muted [overflow-wrap:anywhere]"><span>{row.actionLabel} <span aria-hidden="true">·</span> {row.actor.name}</span>
+          <span className={'rounded-full px-2 py-0.5 font-semibold ' + (activityRoleStyles[row.actor.role] ?? 'bg-mf-soft text-mf-muted')}>{activityRoleLabels[row.actor.role] ?? 'Unknown role'}</span></p>
       </div>
       <time dateTime={row.timestamp} title={timestamp.toISOString()} className="hidden shrink-0 text-right text-xs leading-5 text-mf-muted @2xl:block">{when} UTC</time>
     </div>
@@ -90,7 +85,7 @@ function ActivityWorkspace({ token, logout }) {
         <Field label="Module"><select className={inputClass} value={filters.module} onChange={(event) => change('module', event.target.value)}>
           <option value="">All modules</option>{activityModules.map((module) => <option key={module}>{module}</option>)}</select></Field>
         <Field label="Action"><select className={inputClass} value={filters.action} onChange={(event) => change('action', event.target.value)}>
-          <option value="">All actions</option>{actions.map((action) => <option key={action} value={action}>{actionLabel(action)}</option>)}</select></Field>
+          <option value="">All actions</option>{actions.map((action) => <option key={action} value={action}>{activityActionLabel(action, filters.module)}</option>)}</select></Field>
         <Field label="Actor role"><select className={inputClass} value={filters.role} onChange={(event) => change('role', event.target.value)}>
           <option value="">All roles</option><option value="admin">Administrator</option><option value="doctor">Doctor</option><option value="patient">Patient</option></select></Field>
       </div>

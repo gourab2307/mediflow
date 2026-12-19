@@ -62,9 +62,11 @@ async function readPrescription(userId, appointmentId, session) {
 }
 
 function validateDocument(record) {
-  const { appointment, consultation, doctor, patient, issuer } = record;
+  const { appointment, consultation, doctor, patient, issuer, releasedAt } = record;
   if (!(appointment.appointmentDate instanceof Date) || !Number.isFinite(appointment.appointmentDate.getTime()) ||
-    !(consultation.finalizedAt instanceof Date) || !Number.isFinite(consultation.finalizedAt.getTime())) {
+    (releasedAt !== undefined
+      ? !(releasedAt instanceof Date) || !Number.isFinite(releasedAt.getTime())
+      : !(consultation.finalizedAt instanceof Date) || !Number.isFinite(consultation.finalizedAt.getTime()))) {
     throw new PrescriptionPdfError(422, 'Consultation dates are invalid.');
   }
   const hospital = issuerPdfFields(issuer).map(([label, value]) => [label, clinicalText(value, label)]);
@@ -79,7 +81,9 @@ function validateDocument(record) {
     qualification: clinicalText(doctor.qualification, 'qualification'), patientName: clinicalText(patient.name, 'patient name'),
     age: patient.age, gender: clinicalText(patient.gender, 'patient gender'), diagnosis: clinicalText(consultation.diagnosis, 'diagnosis'),
     recommendations: clinicalText(consultation.treatmentRecommendations ?? '', 'treatment recommendations'), medicines,
-    consultationDate: day.format(appointment.appointmentDate), finalizedAt: instant.format(consultation.finalizedAt),
+    consultationDate: day.format(appointment.appointmentDate),
+    eventLabel: releasedAt === undefined ? 'Finalized' : 'Released',
+    eventAt: instant.format(releasedAt ?? consultation.finalizedAt),
     followUp: consultation.followUpDate ? day.format(consultation.followUpDate) : null,
   };
 }
@@ -166,7 +170,7 @@ async function renderPrescriptionPdf(record) {
     lines(`${data.qualification}  |  ${data.specialization}`, LEFT, WIDTH, 9, false, muted);
     lines(`Patient: ${data.patientName}  |  Age: ${data.age}  |  Gender: ${data.gender}`, LEFT, WIDTH);
     lines(`Consultation date: ${data.consultationDate} (UTC)`, LEFT, WIDTH);
-    lines(`Finalized: ${data.finalizedAt} (UTC)`, LEFT, WIDTH, 9, false, muted);
+    lines(`${data.eventLabel}: ${data.eventAt} (UTC)`, LEFT, WIDTH, 9, false, muted);
     section('Diagnosis');
     lines(data.diagnosis, LEFT, WIDTH);
     section('Medicines');

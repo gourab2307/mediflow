@@ -9,6 +9,7 @@ import { doctorConsultationRead, doctorConsultationSaveDraft, formFromConsultati
 import PrescriptionEditor from './PrescriptionEditor.jsx';
 import ConsultationReviewDialog from './ConsultationReviewDialog.jsx';
 import DoctorPrescriptionDownload from './DoctorPrescriptionDownload.jsx';
+import DoctorMedicalRecordRelease from './DoctorMedicalRecordRelease.jsx';
 import { canDownloadPrescription } from './doctorPrescriptionPdf.js';
 
 const panel = 'min-w-0 rounded-2xl border border-mf-border bg-mf-surface p-4 shadow-sm sm:p-6';
@@ -322,6 +323,8 @@ export default function DoctorConsultations({ token, initialAppointmentId, regis
                 <Button variant={!dirty && !finalizeValidation ? 'primary' : 'secondary'} disabled={saving || Boolean(finalizeValidation)} onClick={showFinalReview}>Review and finalize</Button></div>}</div>
             {editable && finalizeValidation && <p className="mt-2 text-xs text-mf-muted">{finalizeValidation}</p>}
           </section>
+          {appointment.status === 'Completed' && consultation?.status === 'Finalized' &&
+            <DoctorMedicalRecordRelease key={appointmentId} appointmentId={appointmentId} token={token} onLogout={onLogout} />}
           {appointment.patient?.id && <HistoryPanel key={`${appointment.patient.id}:${historyRevision}`} token={token} patientId={appointment.patient.id} onLogout={onLogout} />}
           <button type="button" onClick={() => select(null)} className="inline-flex items-center gap-2 text-sm font-semibold text-mf-accent hover:underline focus-visible:outline-2 focus-visible:outline-mf-accent"><ArrowLeft size={16} aria-hidden="true" />Back to appointment list</button>
         </>}

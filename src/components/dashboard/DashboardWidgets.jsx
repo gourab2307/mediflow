@@ -1,14 +1,13 @@
 import { useState } from 'react';
-import { ArrowRight, CalendarDays, ClipboardList, Package, Clock3, Users, UserRound, Building2, CreditCard, Settings, ShieldCheck } from 'lucide-react';
+import { ArrowRight, CalendarDays, Package, Clock3 } from 'lucide-react';
 import { AnalyticsPanel } from '../analytics/AnalyticsUi.jsx';
 import { DepartmentChart } from '../analytics/AnalyticsCharts.jsx';
 import { count, outcomeRows, utcDate, updatedLabel } from '../analytics/analyticsFormat.js';
+import { activityIcon, safeActivityView } from '../activity/activityPresentation.js';
 
 const cardLink = 'inline-flex min-h-10 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-mf-accent hover:bg-mf-accent-soft focus-visible:outline-2 focus-visible:outline-mf-accent';
 const safeTime = (value) => typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : 'Time unavailable';
 const timestamp = (value) => value && Number.isFinite(Date.parse(value)) ? updatedLabel(value) : 'Time unavailable';
-const activityIcons = { Patient: Users, Appointment: CalendarDays, Clinical: UserRound, Billing: CreditCard,
-  Inventory: Package, Administration: Settings, Authentication: ShieldCheck };
 
 export function DashboardOutcomes({ outcomes, scheduled }) {
   const rows = outcomeRows(outcomes);
@@ -81,11 +80,11 @@ export function AttentionRequired({ alerts, onNavigate }) {
 export function RecentActivity({ activity, onNavigate }) {
   return <AnalyticsPanel title="Recent activity" description="Latest recorded hospital actions · timestamps in UTC"
     action={<button type="button" onClick={() => onNavigate('Activity Logs')} className={cardLink}>Activity Logs <ArrowRight size={14} aria-hidden="true" /></button>}>
-    {activity.data.length ? <ol className="space-y-0">{activity.data.map((row) => { const Icon = row.module === 'Clinical' && row.action?.startsWith('Department') ? Building2 : activityIcons[row.module] ?? ClipboardList;
+    {activity.data.length ? <ol className="space-y-0">{activity.data.map((record) => { const row = safeActivityView(record); const Icon = activityIcon(row.module, row.action);
       return <li key={row.id} className="relative flex gap-3 pb-4 last:pb-0">
       <span className="relative z-10 grid size-8 shrink-0 place-items-center rounded-full bg-mf-accent-soft text-mf-accent"><Icon size={15} aria-hidden="true" /></span>
       <div className="min-w-0 flex-1 border-b border-mf-border pb-3 last:border-0"><div className="flex flex-wrap items-baseline justify-between gap-2"><p className="text-sm font-semibold [overflow-wrap:anywhere]">{row.summary}</p><span className="text-xs text-mf-muted">{timestamp(row.timestamp)}</span></div>
-        <p className="mt-1 text-xs text-mf-secondary [overflow-wrap:anywhere]">{row.module} · {row.action} · {row.actor?.name || 'Unknown user'} ({row.actor?.role || 'Unknown role'})</p>
+        <p className="mt-1 text-xs text-mf-secondary [overflow-wrap:anywhere]">{row.module} · {row.actionLabel} · {row.actor.name} ({row.actor.role})</p>
       </div>
     </li>; })}</ol> : <div className="flex items-center gap-2 rounded-xl bg-mf-soft p-4 text-sm text-mf-muted"><Clock3 size={18} aria-hidden="true" />No recorded activity yet.</div>}
     {activity.data.length === activity.limit && <p className="mt-3 text-xs text-mf-muted">Showing up to {count(activity.limit)} recent actions. Open Activity Logs for more.</p>}

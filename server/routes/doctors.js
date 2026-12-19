@@ -6,6 +6,7 @@ const User = require('../models/User');
 const Doctor = require('../models/Doctor');
 const Department = require('../models/Department');
 const { protect, authorize } = require('../middleware/authMiddleware');
+const { resolveActivePatient } = require('../middleware/patientAuthorization');
 const { snapshotOptions } = require('../analytics/common');
 const { AvailableSlotsError, validateSlotDate, availableSlots } = require('../doctor/availableSlots');
 
@@ -183,8 +184,9 @@ router.get('/', protect, authorize('admin'), async (req, res) => {
   }
 });
 
-router.get('/:id/available-slots', protect, authorize('admin', 'patient'), async (req, res) => {
-  res.set('Cache-Control', 'private, no-store');
+router.get('/:id/available-slots', (req, res, next) => { res.set('Cache-Control', 'private, no-store'); next(); },
+  protect, authorize('admin', 'patient'),
+  (req, res, next) => req.user.role === 'patient' ? resolveActivePatient(req, res, next) : next(), async (req, res) => {
   if (!mongoose.isObjectIdOrHexString(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid doctor ID.' });
   if (Object.keys(req.query).length !== 1 || typeof req.query.date !== 'string') {
     return res.status(400).json({ success: false, message: 'Provide one UTC date in YYYY-MM-DD format.' });

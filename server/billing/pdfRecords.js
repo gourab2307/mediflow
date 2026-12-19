@@ -13,9 +13,9 @@ const snapshotFields = {
   'snapshot.appointmentDate': 1,
 };
 
-async function readInvoicePdf(invoiceId) {
+async function readInvoicePdf(invoiceId, patientId = null) {
   const [invoice] = await Invoice.aggregate([
-    { $match: { _id: invoiceId } },
+    { $match: { _id: invoiceId, ...(patientId ? { patient: patientId } : {}) } },
     {
       $project: {
         ...snapshotFields,
@@ -49,9 +49,9 @@ async function readInvoicePdf(invoiceId) {
   return invoice;
 }
 
-async function readReceiptPdf(invoiceId, paymentId) {
+async function readReceiptPdf(invoiceId, paymentId, patientId = null) {
   const [invoice] = await Invoice.aggregate([
-    { $match: { _id: invoiceId } },
+    { $match: { _id: invoiceId, ...(patientId ? { patient: patientId } : {}) } },
     { $project: { ...snapshotFields, issuerSnapshot: 1 } },
     {
       $lookup: {

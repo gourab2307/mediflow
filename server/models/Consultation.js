@@ -1,14 +1,5 @@
 const mongoose = require('mongoose');
-
-const boundedText = (maximum) => ({ type: String, trim: true, default: '', maxlength: maximum, cast: false });
-const prescriptionSchema = new mongoose.Schema({
-  medicineName: boundedText(160),
-  dosage: boundedText(120),
-  frequency: boundedText(120),
-  duration: boundedText(120),
-  route: boundedText(80),
-  instructions: boundedText(500),
-}, { _id: false, strict: 'throw' });
+const { boundedText, prescriptionsField, followUpDateField, completePrescription } = require('./clinicalRecordFields');
 
 const consultationSchema = new mongoose.Schema({
   appointment: { type: mongoose.Schema.Types.ObjectId, ref: 'Appointment', required: true, immutable: true },
@@ -21,15 +12,8 @@ const consultationSchema = new mongoose.Schema({
   diagnosis: boundedText(2000),
   clinicalNotes: boundedText(10000),
   treatmentRecommendations: boundedText(4000),
-  prescriptions: {
-    type: [prescriptionSchema], default: [], cast: false,
-    validate: { validator: (items) => Array.isArray(items) && items.length <= 30,
-      message: 'Prescriptions must contain at most 30 entries.' },
-  },
-  followUpDate: {
-    type: Date, default: null, cast: false,
-    validate: { validator: (date) => date == null || Number.isFinite(date.getTime()), message: 'Follow-up date must be valid.' },
-  },
+  prescriptions: prescriptionsField,
+  followUpDate: followUpDateField,
   finalizedAt: {
     type: Date, default: null, cast: false,
     validate: { validator: (date) => date == null || Number.isFinite(date.getTime()), message: 'Finalization time must be valid.' },
@@ -51,7 +35,7 @@ consultationSchema.pre('validate', function validateFinalization() {
     if (!this.diagnosis || !this.clinicalNotes || !this.finalizedAt || !this.finalizedBy) {
       this.invalidate('status', 'Finalization requires diagnosis, clinical notes, finalizedAt and finalizedBy.');
     }
-    if (this.prescriptions?.some((item) => !item.medicineName || !item.dosage || !item.frequency || !item.duration)) {
+    if (this.prescriptions?.some((item) => !completePrescription(item))) {
       this.invalidate('prescriptions', 'Each finalized prescription requires medicine name, dosage, frequency and duration.');
     }
   } else if (this.status === 'Draft' && (this.finalizedAt || this.finalizedBy)) {
