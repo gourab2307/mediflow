@@ -26,13 +26,31 @@ function rateLimit(req, res, next) {
   next();
 }
 
+function validHistory(history) {
+  if (!Array.isArray(history) || history.length > 10 || history.length % 2 !== 0) return false;
+  let total = 0;
+  return history.every((entry, index) => {
+    const role = index % 2 === 0 ? 'user' : 'assistant';
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry) ||
+        Object.keys(entry).length !== 2 || entry.role !== role ||
+        typeof entry.content !== 'string' || !entry.content.trim() ||
+        entry.content.length > (role === 'user' ? 1000 : 3000)) return false;
+    total += entry.content.length;
+    return total <= 10000;
+  });
+}
+
 router.post('/chat', rateLimit, async (req, res) => {
   const message = req.body?.message;
   if (typeof message !== 'string' || !message.trim() || message.length > 1000) {
     return res.status(400).json({ success: false, message: 'Message must be a non-empty string of at most 1,000 characters.' });
   }
+  const history = req.body?.history === undefined ? [] : req.body.history;
+  if (!validHistory(history)) {
+    return res.status(400).json({ success: false, message: 'Invalid conversation history.' });
+  }
   try {
-    const reply = await getConciergeReply(message.trim());
+    const reply = await getConciergeReply(message.trim(), history);
     return res.json({ success: true, reply });
   } catch (error) {
     const code = error.code;

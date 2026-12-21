@@ -9,6 +9,27 @@ export const suggestions = [
   'What can MediFlow AI help me with?',
 ];
 
+export function recentCompletedHistory(messages) {
+  const turns = [];
+  for (let i = 0; i < messages.length - 1; i += 1) {
+    const user = messages[i];
+    const assistant = messages[i + 1];
+    if (user.role === 'user' && assistant.role === 'assistant' &&
+        typeof user.text === 'string' && user.text.trim() && user.text.length <= 1000 &&
+        typeof assistant.text === 'string' && assistant.text.trim() && assistant.text.length <= 3000) {
+      turns.push([{ role: 'user', content: user.text }, { role: 'assistant', content: assistant.text }]);
+      i += 1;
+    }
+  }
+  const recent = turns.slice(-5);
+  let total = recent.flat().reduce((sum, entry) => sum + entry.content.length, 0);
+  while (total > 10000 && recent.length) {
+    const oldest = recent.shift();
+    total -= oldest[0].content.length + oldest[1].content.length;
+  }
+  return recent.flat();
+}
+
 export function ConciergeProvider({ children }) {
   const [messages, setMessages] = useState([]);
   const [pending, setPending] = useState(false);
@@ -38,7 +59,7 @@ export function ConciergeProvider({ children }) {
     request.current = controller;
     const currentGeneration = generation.current;
     try {
-      const reply = await askConcierge(message, controller.signal);
+      const reply = await askConcierge(message, recentCompletedHistory(messages), controller.signal);
       if (generation.current === currentGeneration) setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'assistant', text: reply }]);
     } catch (failure) {
       if (generation.current === currentGeneration && !controller.signal.aborted) setError(failure.message);
@@ -50,7 +71,7 @@ export function ConciergeProvider({ children }) {
       }
     }
     return true;
-  }, []);
+  }, [messages]);
 
   useEffect(() => () => request.current?.abort(), []);
   return <ConciergeContext.Provider value={{ messages, pending, error, send, clear }}>{children}</ConciergeContext.Provider>;

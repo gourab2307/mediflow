@@ -5,13 +5,16 @@ class ConciergeError extends Error {
   constructor(code) { super(code); this.code = code; }
 }
 
-async function getConciergeReply(message) {
+async function getConciergeReply(message, history = []) {
   const provider = getGeminiClient();
   if (!provider) throw new ConciergeError('unavailable');
   try {
     const response = await provider.client.models.generateContent({
       model: provider.model,
-      contents: [{ role: 'user', parts: [{ text: message }] }],
+      contents: [
+        ...history.map(({ role, content }) => ({ role: role === 'assistant' ? 'model' : 'user', parts: [{ text: content }] })),
+        { role: 'user', parts: [{ text: message }] },
+      ],
       config: { systemInstruction, maxOutputTokens: 350, temperature: 0.3, httpOptions: { timeout: 12000 } },
     });
     const reply = response.text?.trim();

@@ -1,13 +1,13 @@
 const endpoint = 'http://localhost:5001/api/ai/chat';
 
-export async function askConcierge(message, signal) {
+export async function askConcierge(message, history, signal) {
   const timeout = AbortSignal.timeout(20000);
   let response;
   try {
     response = await fetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, history }),
       signal: AbortSignal.any([signal, timeout]),
     });
   } catch (error) {
