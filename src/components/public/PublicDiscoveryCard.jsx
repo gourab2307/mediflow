@@ -9,7 +9,7 @@ export default function PublicDiscoveryCard({ children, className = '' }) {
   const y = useSpring(rawY, { stiffness: 150, damping: 25 })
   const spotX = useMotionValue(160)
   const spotY = useMotionValue(100)
-  const glow = useMotionTemplate`radial-gradient(220px circle at ${spotX}px ${spotY}px, rgba(32, 205, 187, 0.12), transparent 78%)`
+  const glow = useMotionTemplate`radial-gradient(220px circle at ${spotX}px ${spotY}px, rgba(56, 169, 232, 0.12), transparent 78%)`
   const move = (event) => {
     if (!enabled) return
     const rect = event.currentTarget.getBoundingClientRect()

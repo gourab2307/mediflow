@@ -5,6 +5,9 @@
 
 @theme inline {
   --color-mf-page: var(--color-bg);
+  --color-mf-elevated: var(--color-surface-muted);
+  --color-mf-navbar: var(--color-navbar);
+  --color-mf-secondary-accent: var(--color-secondary-accent);
   --color-mf-surface: var(--color-surface);
   --color-mf-soft: var(--color-surface-muted);
   --color-mf-text: var(--color-text);
@@ -48,19 +51,21 @@
 
   /* Light theme */
   color-scheme: light;
-  --color-bg: #f0f7f7;
+  --color-bg: #F1F3FA;
+  --color-navbar: #FAFCFF;
+  --color-secondary-accent: #DCEFFB;
   --color-surface: #ffffff;
-  --color-surface-muted: #f0f7f7;
-  --color-text: #102a43;
-  --color-text-muted: #64748b;
-  --color-text-muted-strong: #5c6d81;
-  --color-border: #dce7e7;
-  --color-primary: #0f766e;
-  --color-primary-hover: #115e59;
+  --color-surface-muted: #E9EDF6;
+  --color-text: #101318;
+  --color-text-muted: #515B70;
+  --color-text-muted-strong: #515B70;
+  --color-border: #DDE2ED;
+  --color-primary: #1265B8;
+  --color-primary-hover: #0D549D;
   --color-on-primary: #ffffff;
   --color-accent: var(--color-primary);
-  --color-accent-soft: #ddf4ee;
-  --color-accent-line: #8fe3d5;
+  --color-accent-soft: #DCEFFB;
+  --color-accent-line: #9ACBEA;
   --color-danger: #9f1239;
   --color-danger-soft: #fff1f2;
   --color-danger-soft-hover: #ffe4e8;
@@ -100,18 +105,20 @@
 /* Dark theme */
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-bg: #0b1220;
-  --color-surface: #111c30;
-  --color-surface-muted: #172d47;
-  --color-text: #e2e8f0;
-  --color-text-muted: #a9bcd2;
-  --color-text-muted-strong: #a9bcd2;
-  --color-border: #2b415b;
-  --color-primary: #20cdbb;
-  --color-primary-hover: #8fe3d5;
-  --color-on-primary: #0b1220;
-  --color-accent-soft: #143d41;
-  --color-accent-line: #20cdbb;
+  --color-bg: #090B16;
+  --color-navbar: #252E49;
+  --color-secondary-accent: #8BD9F8;
+  --color-surface: #131625;
+  --color-surface-muted: #1C2032;
+  --color-text: #F8FAFC;
+  --color-text-muted: #A3A9BC;
+  --color-text-muted-strong: #A3A9BC;
+  --color-border: #343B50;
+  --color-primary: #38A9E8;
+  --color-primary-hover: #2798D8;
+  --color-on-primary: #081521;
+  --color-accent-soft: #1C3047;
+  --color-accent-line: #38A9E8;
   --color-danger: #fda4b9;
   --color-danger-soft: #3e2334;
   --color-danger-soft-hover: #502b3d;
@@ -124,7 +131,7 @@
   --color-info-soft: #203759;
   --color-violet: #d4bbfb;
   --color-violet-soft: #342949;
-  --color-skeleton: #243a53;
+  --color-skeleton: #252E49;
 
   --shadow-sm: 0 1px 3px rgb(0 0 0 / 18%);
   --shadow-md: 0 8px 24px rgb(0 0 0 / 22%);
@@ -285,3 +292,13 @@ img {
 .inventory-workspace :is(button, input, select, summary) {
   scroll-margin-top: 7rem;
 }
+
+/* Authenticated workspace surface treatment. Public pages retain their existing shapes. */
+.dashboard-ui main .rounded-2xl,
+.dashboard-ui main .rounded-3xl { border-radius: 12px; }
+.dashboard-ui main button.rounded-xl,
+.dashboard-ui main input.rounded-xl,
+.dashboard-ui main select.rounded-xl,
+.dashboard-ui main textarea.rounded-xl { border-radius: 8px; }
+.dashboard-ui main .shadow-sm { box-shadow: none; }
+.dashboard-ui main .shadow-md { box-shadow: var(--shadow-sm); }

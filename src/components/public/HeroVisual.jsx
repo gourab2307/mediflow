@@ -1,5 +1,6 @@
+import MediFlowBrand from '../MediFlowBrand.jsx'
 import { motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useSpring } from 'motion/react'
-import { CalendarDays, ChevronRight, ClipboardList, FileHeart, HeartPulse, LayoutDashboard, ShieldCheck, Stethoscope } from 'lucide-react'
+import { CalendarDays, ChevronRight, ClipboardList, FileHeart, LayoutDashboard, ShieldCheck } from 'lucide-react'
 import { useRef } from 'react'
 import { usePointerEffects } from './usePointerEffects.js'
 
@@ -23,7 +24,7 @@ export default function HeroVisual() {
   const spotlightY = useMotionValue(270)
   const softX = useSpring(spotlightX, { stiffness: 95, damping: 24 })
   const softY = useSpring(spotlightY, { stiffness: 95, damping: 24 })
-  const spotlight = useMotionTemplate`radial-gradient(340px circle at ${softX}px ${softY}px, rgba(32, 205, 187, 0.15), transparent 74%)`
+  const spotlight = useMotionTemplate`radial-gradient(340px circle at ${softX}px ${softY}px, rgba(56, 169, 232, 0.15), transparent 74%)`
   const onPointerMove = (event) => {
     if (!pointerEnabled) return
     const rect = event.currentTarget.getBoundingClientRect()
@@ -36,14 +37,13 @@ export default function HeroVisual() {
   }
   const reset = () => { rawX.set(0); rawY.set(0); spotlightX.set(480); spotlightY.set(270) }
   return <div ref={ref} onPointerMove={onPointerMove} onPointerLeave={reset} className="relative mx-auto w-full max-w-5xl px-1 pb-10 pt-3 sm:px-8 sm:pb-10 sm:pt-6" style={{ perspective: 1250 }} aria-label="Illustrative MediFlow patient dashboard preview">
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-[12%] -inset-y-2 rounded-[50%] bg-mf-accent/20 blur-3xl" />
     <motion.div style={{ rotateX: rotationX, rotateY: rotationY, transformStyle: 'preserve-3d' }} className="relative">
       <div style={{ transform: 'translateZ(18px)' }}>
-        <motion.div initial={reduceMotion ? false : { opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.28 }} className="relative overflow-hidden rounded-[1.4rem] border border-mf-accent-line/60 bg-mf-surface text-left shadow-[0_0_0_1px_rgba(20,184,166,0.1),0_24px_75px_rgba(3,35,49,0.16)] dark:border-teal-400/35 dark:shadow-[0_0_0_1px_rgba(32,205,187,0.16),0_0_36px_rgba(20,184,166,0.13),0_38px_100px_rgba(0,0,0,0.5)] sm:rounded-[1.8rem]">
+        <motion.div initial={reduceMotion ? false : { opacity: 0, y: 36 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, delay: 0.28 }} className="relative overflow-hidden rounded-[1.4rem] border border-mf-accent-line/60 bg-mf-surface text-left shadow-[0_0_0_1px_rgba(18,101,184,0.1),0_24px_75px_rgba(3,35,49,0.16)] dark:border-mf-accent/35 dark:shadow-[0_0_0_1px_rgba(56,169,232,0.16),0_0_36px_rgba(18,101,184,0.13),0_38px_100px_rgba(0,0,0,0.5)] sm:rounded-[1.8rem]">
           <motion.div aria-hidden="true" className="pointer-events-none absolute inset-0 z-10" style={{ background: spotlight, opacity: pointerEnabled ? 1 : 0 }} />
           <div className="relative z-0 flex min-h-[25rem] sm:min-h-[30rem]">
             <aside className="hidden w-48 shrink-0 border-r border-mf-border bg-mf-soft/70 p-5 sm:block lg:w-56" aria-hidden="true">
-              <div className="flex items-center gap-2 font-bold text-mf-text"><span className="flex size-8 items-center justify-center rounded-lg bg-mf-accent text-mf-on-accent"><HeartPulse size={17} /></span>Medi<span className="-ml-1.5 text-mf-accent">Flow</span></div>
+              <div className="flex items-center gap-2 font-bold text-mf-text"><MediFlowBrand markClassName="h-8 w-8" /></div>
               <p className="mt-9 px-2 text-[10px] font-bold uppercase tracking-[0.15em] text-mf-muted">Patient workspace</p>
               <div className="mt-3 flex items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2.5 text-sm font-semibold text-mf-accent"><LayoutDashboard size={17} />Overview</div>
               {['Book appointment', 'My appointments', 'Medical records', 'My prescriptions'].map((label) => <p key={label} className="px-3 py-2.5 text-xs font-medium text-mf-muted">{label}</p>)}
@@ -60,7 +60,6 @@ export default function HeroVisual() {
         </motion.div>
       </div>
       <div aria-hidden="true" className="pointer-events-none absolute -bottom-2 right-0 hidden sm:block" style={{ transform: 'translateZ(55px)' }}><motion.div className="flex items-center gap-2 rounded-2xl border border-mf-border bg-mf-surface px-4 py-3 text-xs font-semibold text-mf-text shadow-[var(--shadow-md)]" animate={float ? { y: [0, -8, 0] } : { y: 0 }} transition={{ duration: float ? 6 : 0.2, repeat: float ? Infinity : 0, ease: 'easeInOut' }}><ShieldCheck size={17} className="text-mf-accent" />Privacy at every step</motion.div></div>
-      <div aria-hidden="true" className="pointer-events-none absolute -left-3 top-8 hidden sm:block" style={{ transform: 'translateZ(70px)' }}><motion.div className="flex items-center gap-2 rounded-2xl border border-mf-border bg-mf-surface px-4 py-3 text-xs font-semibold text-mf-text shadow-[var(--shadow-md)]" animate={float ? { y: [0, 7, 0] } : { y: 0 }} transition={{ duration: float ? 7 : 0.2, repeat: float ? Infinity : 0, ease: 'easeInOut' }}><Stethoscope size={17} className="text-mf-accent" />Care made clearer</motion.div></div>
     </motion.div>
   </div>
 }

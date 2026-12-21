@@ -9,7 +9,7 @@ import ScrollReveal from './ScrollReveal.jsx'
 
 export default function PublicDoctors() {
   const preview = usePublicPreview(getPublicDoctors, getPublicDoctor)
-  return <section id="doctors" aria-labelledby="public-doctors-heading" className="relative isolate overflow-hidden bg-[#f7fbfa] px-5 py-20 text-mf-text dark:bg-[linear-gradient(to_bottom,#08121d,#060d15)] sm:px-8 sm:py-24">
+  return <section id="doctors" aria-labelledby="public-doctors-heading" className="relative isolate overflow-hidden bg-mf-page px-5 py-20 text-mf-text dark:bg-[linear-gradient(to_bottom,#131625,#090B16)] sm:px-8 sm:py-24">
     <div aria-hidden="true" className="pointer-events-none absolute -left-40 top-0 size-[32rem] rounded-full bg-cyan-400/5 blur-3xl" />
     <div className="relative mx-auto max-w-7xl">
       <ScrollReveal><p className="text-xs font-bold uppercase tracking-[0.2em] text-mf-accent">Doctors</p><h2 id="public-doctors-heading" className="mt-3 max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">Meet the people behind the care.</h2><p className="mt-4 max-w-2xl leading-7 text-mf-muted">Browse active doctor profiles. Availability describes a doctor’s booking status; open appointment times are checked after sign-in.</p></ScrollReveal>

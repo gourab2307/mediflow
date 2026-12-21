@@ -1,5 +1,6 @@
+import MediFlowBrand from '../MediFlowBrand.jsx'
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
-import { ArrowRight, HeartPulse, Menu, X } from 'lucide-react'
+import { ArrowRight, Menu, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import ThemeToggle from '../ThemeToggle.jsx'
@@ -17,7 +18,6 @@ export default function PublicHeader() {
   const location = useLocation()
   const reduceMotion = useReducedMotion()
   const [open, setOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const [active, setActive] = useState('home')
   const onDoctorPage = location.pathname === '/doctors'
   const onDepartmentPage = location.pathname === '/departments'
@@ -27,13 +27,6 @@ export default function PublicHeader() {
   const wasOpen = useRef(false)
   const header = useRef(null)
   const pending = useRef(null)
-
-  useEffect(() => {
-    const update = () => setScrolled(window.scrollY > 12)
-    update()
-    window.addEventListener('scroll', update, { passive: true })
-    return () => window.removeEventListener('scroll', update)
-  }, [])
 
   useEffect(() => {
     if (location.pathname !== '/') return undefined
@@ -131,11 +124,10 @@ export default function PublicHeader() {
     </a>
   )
 
-  return <header ref={header} className={`sticky top-0 z-50 border-b border-mf-border/70 backdrop-blur-2xl transition-[background-color,box-shadow] duration-200 ${scrolled ? 'bg-mf-surface/90 shadow-[var(--shadow-sm)] dark:bg-[#08131d]/92' : 'bg-mf-surface/70 dark:bg-[#060d15]/75'}`}>
-    <nav className="mx-auto flex min-h-20 max-w-7xl items-center justify-between gap-3 px-4 sm:px-8" aria-label="Public navigation">
+  return <header ref={header} className="sticky top-4 z-50 mx-4 overflow-visible rounded-full border border-mf-border/80 bg-mf-navbar/90 shadow-[var(--shadow-md)] backdrop-blur-xl sm:top-5 sm:mx-6 lg:mx-10">
+    <nav className="mx-auto flex min-h-16 max-w-[1440px] items-center justify-between gap-2 px-4 sm:min-h-18 sm:px-6 lg:gap-3 lg:px-8" aria-label="Public navigation">
       <Link to="/" onClick={() => { setOpen(false); window.scrollTo({ top: 0, behavior: reduceMotion ? 'instant' : 'smooth' }) }} className="flex shrink-0 items-center gap-2.5 rounded-lg font-bold text-mf-text focus-visible:outline-2 focus-visible:outline-mf-accent">
-        <span className="flex size-10 items-center justify-center rounded-xl bg-mf-accent text-mf-on-accent"><HeartPulse size={22} aria-hidden="true" /></span>
-        <span className="text-xl tracking-tight">Medi<span className="text-mf-accent">Flow</span></span>
+        <MediFlowBrand className="text-xl" />
       </Link>
       <div className="hidden items-center gap-2 lg:flex">{links.map((link) => navLink(link))}</div>
       <div className="hidden items-center gap-2 lg:flex">
@@ -146,7 +138,7 @@ export default function PublicHeader() {
       <div className="flex items-center gap-2 lg:hidden"><ThemeToggle /><button ref={menuButton} type="button" aria-label={open ? 'Close navigation' : 'Open navigation'} aria-expanded={open} aria-controls="public-mobile-nav" onClick={() => setOpen((value) => !value)} className="flex size-11 items-center justify-center rounded-xl text-mf-text focus-visible:outline-2 focus-visible:outline-mf-accent">{open ? <X size={23} /> : <Menu size={23} />}</button></div>
     </nav>
     <AnimatePresence>
-      {open && <motion.div id="public-mobile-nav" ref={menu} role="dialog" aria-modal="true" aria-label="Public navigation" initial={reduceMotion ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="absolute inset-x-0 top-full max-h-[calc(100dvh-5rem)] overflow-y-auto border-b border-mf-border bg-mf-surface p-4 shadow-[var(--shadow-lg)] lg:hidden">
+      {open && <motion.div id="public-mobile-nav" ref={menu} role="dialog" aria-modal="true" aria-label="Public navigation" initial={reduceMotion ? false : { opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={reduceMotion ? undefined : { opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="absolute inset-x-0 top-[calc(100%+0.5rem)] max-h-[calc(100dvh-7rem)] overflow-y-auto rounded-3xl border border-mf-border bg-mf-navbar p-4 shadow-[var(--shadow-lg)] lg:hidden">
         <div className="mx-auto max-w-7xl space-y-1">{links.map((link) => navLink(link, true))}<div className="my-3 border-t border-mf-border" /><Link to="/auth" onClick={() => setOpen(false)} className="block rounded-xl px-4 py-3 text-sm font-semibold text-mf-text">Login</Link><PublicBookingLink onClick={() => setOpen(false)} className="block rounded-xl bg-mf-accent px-4 py-3 text-center text-sm font-semibold text-mf-on-accent">Book Appointment / Register</PublicBookingLink></div>
       </motion.div>}
     </AnimatePresence>

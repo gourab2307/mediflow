@@ -84,7 +84,7 @@ export default function PatientDashboard() {
   const sidebar = <PatientSidebar user={user} activePage={activePage} expanded={!desktop || expanded} desktop={desktop}
     onSelect={selectPage} onExpand={() => setExpanded(true)}
     onCollapse={() => desktop ? setExpanded(false) : setMobileOpen(false)} onLogout={handleLogout} />;
-  return <div className="theme-colors min-h-screen bg-mf-page text-mf-text">
+  return <div className="dashboard-ui theme-colors min-h-screen bg-mf-page text-mf-text">
     {desktop ? <aside className={'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-mf-border bg-mf-surface motion-safe:transition-[width] motion-safe:duration-200 ' + (expanded ? 'w-64' : 'w-20')}>{sidebar}</aside>
       : <dialog ref={drawer} id="patient-mobile-navigation" aria-label="Patient navigation"
         onCancel={(event) => { event.preventDefault(); setMobileOpen(false); }}

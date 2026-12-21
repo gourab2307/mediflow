@@ -7,7 +7,7 @@ const formatCount = (value) => value.toLocaleString('en-IN');
 const formatDay = (value) => new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
   .format(new Date(value.slice(0, 10) + 'T00:00:00Z'));
 const formatStamp = (value) => new Intl.DateTimeFormat('en-IN', { timeZone: 'UTC', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value)) + ' UTC';
-const panel = 'min-w-0 rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-6';
+const panel = 'min-w-0 rounded-xl border border-mf-border bg-mf-surface p-5 sm:p-6';
 
 function useOverview(token, onLogout) {
   const [revision, setRevision] = useState(0);

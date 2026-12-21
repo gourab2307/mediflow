@@ -1,8 +1,10 @@
+import MediFlowBrand from '../components/MediFlowBrand.jsx';
 
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { bookingIntent, patientBookingPath } from '../components/public/bookingIntent.js';
+import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
 
 function AuthPage() {
   const [searchParams] = useSearchParams();
@@ -23,6 +25,7 @@ function AuthPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!isLogin && !normalizeIndianMobile(phone)) { setError(INDIAN_MOBILE_HELP); return; }
     setError('');
     setMessage('');
     setLoading(true);
@@ -38,7 +41,7 @@ function AuthPage() {
           password,
           age: Number(age),
           gender,
-          phone, 
+          phone: normalizeIndianMobile(phone),
          };
 
       const response = await fetch(
@@ -93,7 +96,8 @@ function AuthPage() {
           ← Back to MediFlow
         </Link>
 
-        <h1 className="mt-6 text-3xl font-bold">
+        <div className="mt-6"><MediFlowBrand className="text-xl" /></div>
+        <h1 className="mt-5 text-3xl font-bold">
           {isLogin ? 'Welcome back' : 'Create your account'}
         </h1>
 
@@ -182,9 +186,11 @@ function AuthPage() {
         required
         value={phone}
         onChange={(event) => setPhone(event.target.value)}
+        maxLength={13}
         className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-        placeholder="Enter your phone number"
+        placeholder="9876543210 or +919876543210"
       />
+      {phone && !normalizeIndianMobile(phone) && <span role="alert" className="mt-1 block text-xs text-mf-danger">{INDIAN_MOBILE_HELP}</span>}
     </div>
   </>
 )}

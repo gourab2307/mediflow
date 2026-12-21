@@ -3,7 +3,7 @@ import { ArrowRight, CalendarDays, ClipboardList, CreditCard, FileHeart, Pill, R
 import { formatPatientPaise, formatPatientUtc, patientOverviewRequest } from './patientOverviewApi.js';
 import { appointmentStatusTone } from './patientAppointmentsApi.js';
 
-const panel = 'min-w-0 rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-6';
+const panel = 'min-w-0 rounded-xl border border-mf-border bg-mf-surface p-5 sm:p-6';
 const initial = { value: null, error: null, loading: true };
 const number = (value) => value.toLocaleString('en-IN');
 

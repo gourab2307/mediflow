@@ -1,12 +1,12 @@
-import { HeartPulse, LogOut, Menu, PanelLeftClose, X } from 'lucide-react';
+import MediFlowBrand from '../MediFlowBrand.jsx'
+import { LogOut, Menu, PanelLeftClose, X } from 'lucide-react';
 import { patientInitials, patientNavigation } from './patientNavigation.js';
 
 export default function PatientSidebar({ user, activePage, expanded, desktop, onSelect, onExpand, onCollapse, onLogout }) {
   return <>
     <div className="flex h-20 items-center justify-between border-b border-mf-border px-4">
       <div className="flex min-w-0 items-center gap-3">
-        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mf-accent text-mf-on-accent"><HeartPulse size={22} aria-hidden="true" /></span>
-        {expanded && <span className="truncate text-xl font-bold tracking-tight">Medi<span className="text-mf-accent">Flow</span></span>}
+        <MediFlowBrand compact={!expanded} className="text-xl" />
       </div>
       {expanded && <button type="button" onClick={onCollapse} aria-label={desktop ? 'Collapse sidebar' : 'Close navigation'}
         className="rounded-xl p-2 text-mf-muted hover:bg-mf-soft focus-visible:outline-2 focus-visible:outline-mf-accent">{desktop ? <PanelLeftClose size={19} aria-hidden="true" /> : <X size={19} aria-hidden="true" />}</button>}
@@ -14,11 +14,11 @@ export default function PatientSidebar({ user, activePage, expanded, desktop, on
     {!expanded && <button type="button" onClick={onExpand} aria-label="Expand sidebar"
       className="mx-auto mt-4 rounded-xl p-2 text-mf-muted hover:bg-mf-soft focus-visible:outline-2 focus-visible:outline-mf-accent"><Menu size={21} aria-hidden="true" /></button>}
     <nav aria-label="Patient navigation" className="min-h-0 flex-1 overflow-y-auto px-3 py-6">
-      {expanded && <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.15em] text-mf-muted">PATIENT WORKSPACE</p>}
+      {expanded && <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.06em] text-mf-muted">PATIENT WORKSPACE</p>}
       <div className="space-y-1">{patientNavigation.map(({ name, icon: Icon }) =>
         <button type="button" key={name} onClick={() => onSelect(name)} title={!expanded ? name : undefined}
           aria-label={name} aria-current={activePage === name ? 'page' : undefined}
-          className={'flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium motion-safe:transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-mf-accent/60 ' +
+          className={'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium motion-safe:transition-colors focus-visible:outline-2 focus-visible:outline-mf-accent ' +
             (activePage === name ? 'bg-mf-accent-soft text-mf-accent' : 'text-mf-muted hover:bg-mf-soft hover:text-mf-text')}>
           <Icon size={20} className="shrink-0" aria-hidden="true" />{expanded && <span>{name}</span>}
         </button>)}</div>

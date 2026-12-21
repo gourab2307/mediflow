@@ -121,7 +121,7 @@ export default function AdminTopbarTools({ dashboard, onNavigate }) {
   const current = dashboard.data ?? dashboard.lastData;
   const total = activeAlertCount(current?.alerts);
   return <><button ref={searchButton} type="button" onClick={() => setMode('search')} aria-label="Search admin pages" aria-haspopup="dialog" aria-expanded={mode === 'search'}
-      className="inline-flex size-11 items-center justify-center gap-2 rounded-xl border border-mf-border text-mf-muted hover:bg-mf-soft @xl:w-auto @xl:px-3"><Search size={18} aria-hidden="true" /><span className="hidden text-sm @xl:inline">Search</span><kbd className="hidden rounded bg-mf-soft px-1 text-[10px] @2xl:inline">⌘K</kbd></button>
+      className="inline-flex size-11 items-center justify-center gap-2 rounded-lg border border-mf-border text-mf-muted hover:bg-mf-soft @xl:w-auto @xl:px-3"><Search size={18} aria-hidden="true" /><span className="hidden text-sm @xl:inline">Search</span><kbd className="hidden rounded bg-mf-soft px-1 text-[10px] @2xl:inline">⌘K</kbd></button>
     <button ref={bellButton} type="button" onClick={() => setMode('alerts')} aria-label={total === null ? 'Dashboard alerts' : `Dashboard alerts: ${total.toString()} active`}
       aria-haspopup="dialog" aria-expanded={mode === 'alerts'} className="relative grid size-11 place-items-center rounded-xl border border-mf-border text-mf-muted hover:bg-mf-soft">
       <Bell size={19} aria-hidden="true" />{total > 0n && <span aria-hidden="true" className="absolute right-1 top-0 rounded-full border border-mf-warn bg-mf-warn-soft px-1 text-[10px] font-bold text-mf-warn">{total > 99n ? '99+' : total.toString()}</span>}

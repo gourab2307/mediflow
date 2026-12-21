@@ -13,7 +13,7 @@ const features = [
 ]
 
 export default function PublicFeatures() {
-  return <section id="features" aria-labelledby="public-features-heading" className="relative isolate overflow-hidden bg-[#f7fbfa] px-5 py-20 text-mf-text dark:bg-[#060d15] sm:px-8 sm:py-24">
+  return <section id="features" aria-labelledby="public-features-heading" className="relative isolate overflow-hidden bg-mf-page px-5 py-20 text-mf-text dark:bg-mf-page sm:px-8 sm:py-24">
     <div aria-hidden="true" className="pointer-events-none absolute -left-52 top-24 size-[38rem] rounded-full bg-mf-accent/5 blur-3xl" />
     <div className="relative mx-auto max-w-7xl">
       <ScrollReveal><p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-mf-accent">One connected experience</p><h2 id="public-features-heading" className="mx-auto mt-3 max-w-3xl text-center text-3xl font-bold tracking-tight sm:text-4xl">Care that feels organized from the first step.</h2><p className="mx-auto mt-4 max-w-2xl text-center leading-7 text-mf-muted">Real patient workflows in one calm, secure place.</p></ScrollReveal>

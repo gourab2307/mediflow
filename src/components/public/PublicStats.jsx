@@ -17,7 +17,7 @@ function StatCard({ metric, value, index }) {
   const y = useMotionValue(80)
   const softX = useSpring(x, { stiffness: 140, damping: 28 })
   const softY = useSpring(y, { stiffness: 140, damping: 28 })
-  const glow = useMotionTemplate`radial-gradient(190px circle at ${softX}px ${softY}px, rgba(32, 205, 187, 0.14), transparent 75%)`
+  const glow = useMotionTemplate`radial-gradient(190px circle at ${softX}px ${softY}px, rgba(56, 169, 232, 0.14), transparent 75%)`
   const Icon = metric.icon
   const move = (event) => {
     if (!pointerEnabled) return
@@ -35,8 +35,8 @@ function StatCard({ metric, value, index }) {
 
 export default function PublicStats() {
   const state = usePublicOverview()
-  return <section aria-labelledby="public-stats-heading" className="relative isolate overflow-hidden bg-[#f7fbfa] px-5 pb-20 pt-10 text-mf-text dark:bg-[#060d15] sm:px-8 sm:pb-24 sm:pt-14">
-    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_55%_80%_at_50%_0%,rgba(20,184,166,0.1),transparent_85%)] dark:bg-[radial-gradient(ellipse_55%_80%_at_50%_0%,rgba(32,205,187,0.12),transparent_85%)]" />
+  return <section aria-labelledby="public-stats-heading" className="relative isolate overflow-hidden bg-mf-page px-5 pb-20 pt-10 text-mf-text dark:bg-mf-page sm:px-8 sm:pb-24 sm:pt-14">
+    <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_55%_80%_at_50%_0%,rgba(18,101,184,0.1),transparent_85%)] dark:bg-[radial-gradient(ellipse_55%_80%_at_50%_0%,rgba(56,169,232,0.12),transparent_85%)]" />
     <div className="relative mx-auto max-w-6xl">
       <ScrollReveal><p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-mf-accent">MediFlow at a glance</p><h2 id="public-stats-heading" className="mx-auto mt-3 max-w-2xl text-center text-3xl font-bold tracking-tight sm:text-4xl">Care teams, clearly connected.</h2><p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-7 text-mf-muted sm:text-base">A live view of active departments and doctors in the public directory.</p></ScrollReveal>
       {state.status === 'loading' && <div role="status" aria-label="Loading public statistics" className="mt-10 grid gap-4 md:grid-cols-3">{metrics.map((metric) => <div key={metric.key} className="h-56 animate-pulse rounded-3xl border border-mf-border bg-mf-surface/70 p-7 motion-reduce:animate-none"><div className="size-11 rounded-xl bg-mf-skeleton" /><div className="mt-7 h-10 w-20 rounded bg-mf-skeleton" /><div className="mt-4 h-4 w-36 rounded bg-mf-skeleton" /><span className="sr-only">Loading</span></div>)}</div>}

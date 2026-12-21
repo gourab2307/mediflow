@@ -1,3 +1,4 @@
+import MediFlowBrand from '../components/MediFlowBrand.jsx';
 
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -7,7 +8,6 @@ import DoctorManagement from '../components/DoctorManagement.jsx';
 import DepartmentManagement from '../components/DepartmentManagement.jsx';
 import AppointmentManagement from '../components/AppointmentManagement.jsx';
 import {
-  Activity,
   LayoutDashboard,
   Users,
   UserRound,
@@ -129,16 +129,7 @@ function AdminDashboard() {
 
         {/* Logo */}
         <div className="flex h-20 items-center justify-between border-b border-mf-border px-5">
-          <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-mf-accent text-mf-on-accent">
-              <Activity size={23} />
-            </div>
-
-            {sidebarOpen && (
-              <span className="text-xl font-bold tracking-tight">
-                Medi<span className="text-mf-accent">Flow</span>
-              </span>
-            )}
+          <div className="flex items-center gap-3"><MediFlowBrand compact={!sidebarOpen} className="text-xl" />
           </div>
 
           {sidebarOpen && (
@@ -164,11 +155,11 @@ function AdminDashboard() {
         )}
 
         {/* Navigation */}
-        <nav aria-label="Admin navigation" className="flex-1 space-y-7 overflow-y-auto px-3 py-7">
+        <nav aria-label="Admin navigation" className="flex-1 space-y-5 overflow-y-auto px-3 py-5">
           {navigation.map((group) => (
             <div key={group.title}>
               {sidebarOpen && (
-                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.15em] text-mf-muted">
+                <p className="mb-3 px-3 text-[10px] font-bold tracking-[0.06em] text-mf-muted">
                   {group.title}
                 </p>
               )}
@@ -187,7 +178,7 @@ function AdminDashboard() {
                       title={!sidebarOpen ? item.name : undefined}
                       aria-label={item.name}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-sm font-medium transition ${
+                      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition ${
                         active
                           ? 'bg-mf-accent-soft text-mf-accent'
                           : 'text-mf-muted hover:bg-mf-soft'
@@ -236,7 +227,7 @@ function AdminDashboard() {
   );
 
   return (
-    <div className="theme-colors min-h-screen bg-mf-page text-mf-text">
+    <div className="dashboard-ui theme-colors min-h-screen bg-mf-page text-mf-text">
       {desktop ? (
         <aside className={'fixed inset-y-0 left-0 z-40 flex flex-col border-r border-mf-border bg-mf-surface motion-safe:transition-[width] duration-200 ' + (desktopExpanded ? 'w-64' : 'w-20')}>
           {sidebar}
@@ -289,9 +280,9 @@ function AdminDashboard() {
             <AdminTopbarTools dashboard={dashboard} onNavigate={navigatePage} />
             <ThemeToggle />
 
-            <div className="hidden items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2 @3xl:flex">
+            <div className="hidden items-center gap-2 rounded-lg border border-mf-border px-2.5 py-1.5 @3xl:flex">
               <ShieldCheck size={18} className="text-mf-accent" />
-              <span className="text-xs font-semibold text-mf-accent">
+              <span className="text-xs font-semibold text-mf-text">
                   <span className="block max-w-32 truncate">{user?.name || 'Admin'}</span>
               </span>
             </div>

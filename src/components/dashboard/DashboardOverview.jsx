@@ -24,8 +24,7 @@ export default function DashboardOverview({ user, onNavigate, dashboard }) {
     ['Low-stock items', count(current.inventory.lowStockItemCount), Warehouse, current.inventory.lowStockItemCount > 0 ? 'warn' : 'accent'],
   ] : [];
   return <div className="space-y-6">
-    <section className="relative overflow-hidden rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-7 @3xl:p-8">
-      <div aria-hidden="true" className="pointer-events-none absolute -right-12 -top-16 size-52 rounded-full bg-mf-accent-soft opacity-70 blur-3xl" />
+    <section className="relative overflow-hidden rounded-xl border border-mf-border bg-mf-surface p-5 sm:p-7 @3xl:p-8">
       <div className="relative flex flex-wrap items-start justify-between gap-5">
         <div className="min-w-0"><p className="text-xs font-bold uppercase tracking-[0.16em] text-mf-accent">Hospital overview</p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Welcome back, {user?.name?.split(' ')[0] || 'Administrator'}</h2>
@@ -43,8 +42,8 @@ export default function DashboardOverview({ user, onNavigate, dashboard }) {
       {error.status !== 403 && <button type="button" onClick={refresh} className="mt-3 rounded-lg bg-mf-accent px-4 py-2 text-sm font-semibold text-mf-on-accent">Retry</button>}
     </div>}
     {loading && <div role="status" aria-label="Loading dashboard" className="space-y-5 animate-pulse motion-reduce:animate-none">
-      <div className="h-6 w-44 rounded-lg bg-mf-soft" /><div className="grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-36 rounded-2xl bg-mf-soft" />)}</div>
-      <div className="h-6 w-36 rounded-lg bg-mf-soft" /><div className="grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-28 rounded-2xl bg-mf-soft" />)}</div>
+      <div className="h-6 w-44 rounded-lg bg-mf-soft" /><div className="grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-36 rounded-xl bg-mf-soft" />)}</div>
+      <div className="h-6 w-36 rounded-lg bg-mf-soft" /><div className="grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">{Array.from({ length: 4 }, (_, index) => <div key={index} className="h-28 rounded-xl bg-mf-soft" />)}</div>
     </div>}
     {current && <>
       <section aria-labelledby="dashboard-current"><div className="mb-3 flex flex-wrap items-baseline justify-between gap-2"><h3 id="dashboard-current" className="text-base font-bold">Current hospital snapshot</h3><p className="text-xs text-mf-muted">Independent of selected reporting dates</p></div>
@@ -52,7 +51,7 @@ export default function DashboardOverview({ user, onNavigate, dashboard }) {
         <div className="mt-4 grid gap-3 sm:grid-cols-2 @4xl:grid-cols-4">{secondary.map(([label, value, icon, tone]) => <DashboardMetric key={label} compact label={label} value={value} icon={icon} tone={tone} />)}</div>
         {current.inventory.valuation.usableCostPaise === null && <p role="status" className="mt-3 text-xs text-mf-warn">Usable inventory value is unavailable because recorded stock or cost data is incomplete.</p>}
       </section>
-      <section aria-labelledby="dashboard-period" className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-6">
+      <section aria-labelledby="dashboard-period" className="rounded-xl border border-mf-border bg-mf-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2"><h3 id="dashboard-period" className="text-base font-bold">Selected-period activity</h3><p className="text-xs text-mf-muted">{rangeLabel(range)} · {range.interval} UTC buckets</p></div>
         <dl className="mt-4 grid gap-4 sm:grid-cols-2 @4xl:grid-cols-4">{[
           ['Appointments scheduled', count(period.metrics.appointments.scheduled), 'By appointment date'],
@@ -74,7 +73,7 @@ export default function DashboardOverview({ user, onNavigate, dashboard }) {
         </div>
       </section>
       <RecentActivity activity={data.recentActivity} onNavigate={onNavigate} />
-      <section aria-label="Quick navigation" className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm sm:p-6"><h3 className="font-bold">Quick navigation</h3><p className="mt-1 text-xs text-mf-muted">Open a management workspace</p>
+      <section aria-label="Quick navigation" className="rounded-xl border border-mf-border bg-mf-surface p-5 sm:p-6"><h3 className="font-bold">Quick navigation</h3><p className="mt-1 text-xs text-mf-muted">Open a management workspace</p>
         <div className="mt-4 grid gap-3 sm:grid-cols-2 @4xl:grid-cols-4">{[
           ['Patients', Users], ['Appointments', CalendarDays], ['Billing', CreditCard], ['Analytics', Banknote],
         ].map(([label, Icon]) => <button key={label} type="button" onClick={() => onNavigate(label)} className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-mf-border p-3 text-left text-sm font-semibold hover:border-mf-accent hover:bg-mf-soft focus-visible:outline-2 focus-visible:outline-mf-accent"><span className="flex items-center gap-2"><Icon size={18} aria-hidden="true" className="text-mf-accent" />{label}</span><ArrowRight size={16} aria-hidden="true" className="text-mf-muted" /></button>)}</div>
