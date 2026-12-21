@@ -5,6 +5,7 @@ import {
   Pencil, Plus, RefreshCw, Search, SearchX, UserRoundCheck, Users, X,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
+import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
 
 const API_URL = 'http://localhost:5001/api/patients';
 const PAGE_SIZE = 10;
@@ -294,7 +295,12 @@ function PatientDialog({ action, patient, opener, focusFallback, busy, problem, 
         setValidation('Enter a name, phone number and valid age.');
         return;
       }
-      payload = { name, age, gender: data.get('gender'), phone };
+      if ((!patient || phone !== patient.phone) && !normalizeIndianMobile(phone)) {
+        setValidation(INDIAN_MOBILE_HELP);
+        return;
+      }
+      payload = { name, age, gender: data.get('gender') };
+      if (!patient || phone !== patient.phone) payload.phone = normalizeIndianMobile(phone);
     } else if (action === 'archive') {
       payload = reason.trim() ? { reason: reason.trim() } : undefined;
     }
@@ -344,7 +350,7 @@ function PatientDialog({ action, patient, opener, focusFallback, busy, problem, 
                 </select>
               </label>
               <label className="grid gap-1.5 text-sm font-medium sm:col-span-2">
-                Phone number<input name="phone" type="tel" autoComplete="off" required defaultValue={patient?.phone ?? ''} className={control} />
+                Phone number<input name="phone" type="tel" autoComplete="off" required defaultValue={patient?.phone ?? ''} onChange={(event) => setValidation(event.target.value && (!patient || event.target.value.trim() !== patient.phone) && !normalizeIndianMobile(event.target.value) ? INDIAN_MOBILE_HELP : '')} className={control} />
               </label>
             </div>
           ) : action === 'archive' && (

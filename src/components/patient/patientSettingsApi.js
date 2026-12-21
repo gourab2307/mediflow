@@ -1,6 +1,6 @@
 const ROOT = 'http://localhost:5001/api/patient/profile';
 const GENDERS = ['Male', 'Female', 'Other'];
-const phonePattern = /^[+\d][\d\s()+.-]*$/;
+import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../../utils/indianMobile.js';
 const hasControls = (value) => [...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
 export class PatientSettingsError extends Error {
   constructor(message, status = 0, uncertain = false) { super(message); this.status = status; this.uncertain = uncertain; }
@@ -18,19 +18,22 @@ export function mapPatientProfile(body) {
 export function profileForm(profile) {
   return { name: profile.name, phone: profile.phone, age: String(profile.age), gender: profile.gender };
 }
-export function profileValidation(form) {
+export function profileValidation(form, current) {
   const name = form.name.trim();
   const phone = form.phone.trim();
   if (!name || name.length > 120 || hasControls(name)) return 'Name must be 1–120 characters without control characters.';
-  if (!phone || phone.length > 40 || !phonePattern.test(phone) || hasControls(phone)) return 'Enter a valid phone number of at most 40 characters.';
+  if ((!current || phone !== current.phone) && !normalizeIndianMobile(phone)) return INDIAN_MOBILE_HELP;
   if (!/^(0|[1-9]\d*)$/.test(form.age) || Number(form.age) > 150) return 'Age must be a whole number from 0 to 150.';
   if (!GENDERS.includes(form.gender)) return 'Choose a valid gender.';
   return '';
 }
-export function profilePayload(form) {
-  const error = profileValidation(form);
+export function profilePayload(form, current) {
+  const error = profileValidation(form, current);
   if (error) throw new PatientSettingsError(error, 400);
-  return { name: form.name.trim(), phone: form.phone.trim(), age: Number(form.age), gender: form.gender };
+  const values = { name: form.name.trim(), phone: form.phone.trim(), age: Number(form.age), gender: form.gender };
+  const changed = current ? Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== current[key])) : values;
+  if (changed.phone !== undefined) changed.phone = normalizeIndianMobile(changed.phone);
+  return changed;
 }
 export function profileDirty(form, profile) {
   if (!form || !profile) return false;
@@ -38,7 +41,7 @@ export function profileDirty(form, profile) {
     form.age !== String(profile.age) || form.gender !== profile.gender;
 }
 export function profileMatches(profile, payload) {
-  return profile && ['name', 'phone', 'age', 'gender'].every((field) => profile[field] === payload[field]);
+  return profile && Object.entries(payload).every(([field, value]) => profile[field] === value);
 }
 export function patientIdentityUpdate(profile) {
   return { name: profile.name, email: profile.email };
@@ -80,7 +83,7 @@ async function profileRequest(token, signal, method, body) {
   }
 }
 export const patientProfileRead = (token, signal) => profileRequest(token, signal, 'GET');
-export const patientProfileSave = (token, form, signal) => profileRequest(token, signal, 'PUT', profilePayload(form));
+export const patientProfileSave = (token, form, signal, current) => profileRequest(token, signal, 'PUT', profilePayload(form, current));
 
 export const blankPatientPassword = () => ({ currentPassword: '', newPassword: '', confirmPassword: '' });
 export function patientPasswordValidation(form) {

@@ -43,7 +43,7 @@ export default function DoctorSettings({ token, registerUnsavedGuard, onLogout }
   const activeRequests = useRef(new Set());
   const dirtyProfile = Boolean(draft && profile && JSON.stringify(profilePayloadSafe(draft)) !== JSON.stringify(profileForm(profile)));
   const dirtyPassword = Object.values(password).some(Boolean);
-  const profileIssue = draft ? profileValidation(draft) : '';
+  const profileIssue = draft ? profileValidation(draft, profile ? profileForm(profile) : undefined) : '';
   const passwordIssue = dirtyPassword ? passwordValidation(password) : '';
 
   useEffect(() => registerUnsavedGuard(() => dirtyProfile || dirtyPassword || profileLock.current || passwordLock.current),
@@ -79,7 +79,7 @@ export default function DoctorSettings({ token, registerUnsavedGuard, onLogout }
     profileLock.current = true; setProfileBusy(true); setProfileError(''); setProfileSuccess('');
     const controller = new AbortController(); activeRequests.current.add(controller);
     try {
-      const data = await doctorProfileSave(token, draft, controller.signal);
+      const data = await doctorProfileSave(token, draft, controller.signal, profileForm(profile));
       if (controller.signal.aborted) return;
       setProfile(data); setDraft(profileForm(data));
       updateUser({ name: data.account.name, email: data.account.email });
@@ -131,7 +131,7 @@ export default function DoctorSettings({ token, registerUnsavedGuard, onLogout }
           <div><h3 className="font-bold">Professional profile</h3><p className="mt-1 text-sm text-mf-muted">Your name, phone and bio can be updated here.</p></div></div>
         <Field label="Doctor name"><input className={inputClass} value={draft.name} maxLength={120} required autoComplete="name" disabled={profileBusy}
           onChange={(event) => { setDraft((current) => ({ ...current, name: event.target.value })); setProfileError(''); setProfileSuccess(''); }} /></Field>
-        <Field label="Phone"><input className={inputClass} type="tel" value={draft.phone} maxLength={40} required autoComplete="tel" disabled={profileBusy}
+        <Field label="Phone"><input className={inputClass} type="tel" value={draft.phone} maxLength={13} required autoComplete="tel" disabled={profileBusy}
           onChange={(event) => { setDraft((current) => ({ ...current, phone: event.target.value })); setProfileError(''); setProfileSuccess(''); }} /></Field>
         <Field label="Bio"><textarea className={inputClass + ' min-h-28 resize-y'} value={draft.bio} maxLength={2000} disabled={profileBusy}
           onChange={(event) => { setDraft((current) => ({ ...current, bio: event.target.value })); setProfileError(''); setProfileSuccess(''); }} /></Field>

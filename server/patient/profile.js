@@ -2,12 +2,12 @@ const Patient = require('../models/Patient');
 const User = require('../models/User');
 const { getPatientTokenVersion } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
+const { normalizeIndianMobile } = require('../validation/indianMobile');
 
 class PatientProfileError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
 
-const phonePattern = /^[+\d][\d\s()+.-]*$/;
 const controls = /[\x00-\x1f\x7f]/;
 const fields = ['name', 'phone', 'age', 'gender'];
 
@@ -34,10 +34,10 @@ function profileChanges(body) {
       const value = raw.trim();
       if (!value || controls.test(value) ||
           (field === 'name' && value.length > 120) ||
-          (field === 'phone' && (value.length > 40 || !phonePattern.test(value)))) {
+          (field === 'phone' && !normalizeIndianMobile(value))) {
         throw new PatientProfileError(400, `Invalid ${field}.`);
       }
-      changes[field] = value;
+      changes[field] = field === 'phone' ? normalizeIndianMobile(value) : value;
     }
   }
   return changes;

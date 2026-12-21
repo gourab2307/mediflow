@@ -4,7 +4,7 @@ const controls = (value) => [...value].some((character) => {
   const code = character.charCodeAt(0);
   return code <= 8 || code >= 11 && code <= 31 || code === 127;
 });
-const phone = /^[+\d][\d\s()+.-]*$/;
+import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../../utils/indianMobile.js';
 export const blankPassword = () => ({ currentPassword: '', newPassword: '', confirmPassword: '' });
 
 export class DoctorSettingsError extends Error {
@@ -14,18 +14,21 @@ export class DoctorSettingsError extends Error {
 export function profileForm(data) {
   return { name: data.doctor.name ?? '', phone: data.doctor.phone ?? '', bio: data.doctor.bio ?? '' };
 }
-export function profileValidation(form) {
+export function profileValidation(form, current) {
   if (!object(form) || typeof form.name !== 'string' || typeof form.phone !== 'string' || typeof form.bio !== 'string') return 'Review profile fields.';
   const name = form.name.trim(); const number = form.phone.trim(); const bio = form.bio.trim();
   if (!name || name.length > 120 || controls(name)) return 'Name must be 1 to 120 characters without control characters.';
-  if (!number || number.length > 40 || !phone.test(number) || controls(number)) return 'Enter a valid phone number of at most 40 characters.';
+  if ((!current || number !== current.phone) && !normalizeIndianMobile(number)) return INDIAN_MOBILE_HELP;
   if (bio.length > 2000 || controls(bio)) return 'Bio must be at most 2,000 characters without control characters.';
   return '';
 }
-export function profilePayload(form) {
-  const problem = profileValidation(form);
+export function profilePayload(form, current) {
+  const problem = profileValidation(form, current);
   if (problem) throw new DoctorSettingsError(problem, 400);
-  return { name: form.name.trim(), phone: form.phone.trim(), bio: form.bio.trim() };
+  const values = { name: form.name.trim(), phone: form.phone.trim(), bio: form.bio.trim() };
+  const changed = current ? Object.fromEntries(Object.entries(values).filter(([key, value]) => value !== current[key])) : values;
+  if (changed.phone !== undefined) changed.phone = normalizeIndianMobile(changed.phone);
+  return changed;
 }
 export function passwordValidation(form) {
   if (!form?.currentPassword) return 'Enter your current password.';
@@ -81,8 +84,8 @@ export async function doctorProfileRead(token, signal) {
   if (body?.success !== true || !validProfile(body.data)) throw new DoctorSettingsError('Settings returned incomplete profile data.');
   return body.data;
 }
-export async function doctorProfileSave(token, form, signal) {
-  const body = await request('profile', token, signal, { method: 'PUT', body: JSON.stringify(profilePayload(form)) });
+export async function doctorProfileSave(token, form, signal, current) {
+  const body = await request('profile', token, signal, { method: 'PUT', body: JSON.stringify(profilePayload(form, current)) });
   if (body?.success !== true || !validProfile(body.data)) throw new DoctorSettingsError('Profile save returned incomplete data. Refresh to check the saved state.', 0, true);
   return body.data;
 }

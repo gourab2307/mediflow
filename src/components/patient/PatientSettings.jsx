@@ -45,7 +45,7 @@ export default function PatientSettings({ token, registerUnsavedGuard, onLogout 
   const saveController = useRef(null);
   const dirty = profileDirty(draft, profile);
   const dirtyPassword = Object.values(password).some(Boolean);
-  const issue = draft ? profileValidation(draft) : '';
+  const issue = draft ? profileValidation(draft, profile) : '';
   const passwordIssue = dirtyPassword ? patientPasswordValidation(password) : '';
   useEffect(() => registerUnsavedGuard(() => dirty || dirtyPassword || lock.current || passwordGate.busy),
     [registerUnsavedGuard, dirty, dirtyPassword, passwordGate]);
@@ -92,11 +92,11 @@ export default function PatientSettings({ token, registerUnsavedGuard, onLogout 
   const save = async (event) => {
     event.preventDefault();
     if (lock.current || passwordGate.busy || !dirty || issue || uncertain || conflict) return;
-    const payload = profilePayload(draft);
+    const payload = profilePayload(draft, profile);
     lock.current = true; setBusy(true); setError(''); setSuccess('');
     const controller = new AbortController(); saveController.current = controller;
     try {
-      const saved = await patientProfileSave(token, draft, controller.signal);
+      const saved = await patientProfileSave(token, draft, controller.signal, profile);
       if (!controller.signal.aborted) applySaved(saved, 'Profile saved. Your dashboard name is up to date.');
     } catch (cause) {
       if (controller.signal.aborted) return;
@@ -110,7 +110,7 @@ export default function PatientSettings({ token, registerUnsavedGuard, onLogout 
   const verify = async () => {
     if (lock.current || !draft) return;
     let payload;
-    try { payload = profilePayload(draft); } catch { return; }
+    try { payload = profilePayload(draft, profile); } catch { return; }
     lock.current = true; setBusy(true); setError('');
     const controller = new AbortController(); saveController.current = controller;
     try { await verifyOutcome(payload, controller); }
@@ -155,7 +155,7 @@ export default function PatientSettings({ token, registerUnsavedGuard, onLogout 
           : profile && draft && <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]"><form onSubmit={save} className={panel + ' space-y-4'}>
             <div className="flex items-start gap-3"><span className="grid size-10 shrink-0 place-items-center rounded-xl bg-mf-accent-soft text-mf-accent"><UserRound size={20} aria-hidden="true" /></span><div><h3 className="font-bold">Personal profile</h3><p className="mt-1 text-sm text-mf-muted">Update the details you can manage yourself.</p></div></div>
             <div className="grid gap-4 sm:grid-cols-2"><label className="min-w-0 text-xs font-semibold text-mf-muted">Full name<input value={draft.name} maxLength={120} autoComplete="name" required disabled={busy} onChange={(event) => change('name', event.target.value)} className={input} /></label>
-              <label className="min-w-0 text-xs font-semibold text-mf-muted">Phone<input value={draft.phone} maxLength={40} type="tel" autoComplete="tel" required disabled={busy} onChange={(event) => change('phone', event.target.value)} className={input} /></label>
+              <label className="min-w-0 text-xs font-semibold text-mf-muted">Phone<input value={draft.phone} maxLength={13} type="tel" inputMode="tel" autoComplete="tel" required disabled={busy} onChange={(event) => change('phone', event.target.value)} className={input} /><span className="mt-1 block font-normal">10 digits, starting 6–9; +91 accepted.</span></label>
               <label className="min-w-0 text-xs font-semibold text-mf-muted">Age<input value={draft.age} type="number" min="0" max="150" step="1" required disabled={busy} onChange={(event) => change('age', event.target.value)} className={input} /></label>
               <label className="min-w-0 text-xs font-semibold text-mf-muted">Gender<select value={draft.gender} disabled={busy} onChange={(event) => change('gender', event.target.value)} className={input}><option>Male</option><option>Female</option><option>Other</option></select></label></div>
             {dirty && <p className="text-xs font-semibold text-mf-warn">Unsaved profile changes</p>}

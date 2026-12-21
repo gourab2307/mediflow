@@ -22,6 +22,7 @@ const doctorOverviewRoutes = require('./routes/doctor');
 const patientRoutes = require('./routes/patient');
 const publicRoutes = require('./routes/public');
 const { recordMutation } = require('./activity/recordMutation');
+const { normalizeIndianMobile } = require('./validation/indianMobile');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
@@ -122,6 +123,12 @@ function validatePatientBody(body, creating = false) {
 
   if (Object.hasOwn(body, 'gender') && !['Male', 'Female', 'Other'].includes(body.gender)) {
     throw new PatientRequestError(400, 'Please select a valid gender.');
+  }
+
+  if (Object.hasOwn(body, 'phone')) {
+    const mobile = normalizeIndianMobile(body.phone);
+    if (!mobile) throw new PatientRequestError(400, 'Enter a valid 10-digit Indian mobile number.');
+    return { ...body, phone: mobile };
   }
 
   return body;

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext.jsx';
+import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
 
 const API_URL = 'http://localhost:5001/api/doctors';
 const DEPARTMENT_URL = 'http://localhost:5001/api/departments';
@@ -136,6 +137,12 @@ function DoctorManagement() {
     setMessage('');
 
     const isEditing = Boolean(editingDoctor);
+    const phoneChanged = !isEditing || formData.phone.trim() !== editingDoctor.phone;
+    if (phoneChanged && !normalizeIndianMobile(formData.phone)) {
+      setMessage(INDIAN_MOBILE_HELP);
+      setSaving(false);
+      return;
+    }
 
     const payload = {
       ...formData,
@@ -147,7 +154,9 @@ function DoctorManagement() {
     if (isEditing) {
       delete payload.email;
       delete payload.password;
+      if (!phoneChanged) delete payload.phone;
     }
+    if (phoneChanged) payload.phone = normalizeIndianMobile(formData.phone);
 
     try {
       const response = await fetch(
@@ -476,6 +485,8 @@ function DoctorManagement() {
               required
               className={inputClass}
             />
+            {formData.phone && (!editingDoctor || formData.phone.trim() !== editingDoctor.phone) && !normalizeIndianMobile(formData.phone) &&
+              <p role="alert" className="text-xs text-mf-danger sm:col-span-2">{INDIAN_MOBILE_HELP}</p>}
 
             <select
               value={formData.department}

@@ -9,6 +9,7 @@ const { protect, authorize } = require('../middleware/authMiddleware');
 const { resolveActivePatient } = require('../middleware/patientAuthorization');
 const { snapshotOptions } = require('../analytics/common');
 const { AvailableSlotsError, validateSlotDate, availableSlots } = require('../doctor/availableSlots');
+const { normalizeIndianMobile } = require('../validation/indianMobile');
 
 const router = express.Router();
 
@@ -46,6 +47,8 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
         message: 'Please provide all required doctor details.',
       });
     }
+    const normalizedPhone = normalizeIndianMobile(phone);
+    if (!normalizedPhone) return res.status(400).json({ success: false, message: 'Enter a valid 10-digit Indian mobile number.' });
 
     if (password.length < 8) {
       return res.status(400).json({
@@ -122,7 +125,7 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
             specialization: specialization.trim(),
             qualification: qualification.trim(),
             experience: Number(experience),
-            phone: phone.trim(),
+            phone: normalizedPhone,
             department: department || null,
             consultationFee: Number(consultationFee),
             bio: bio || '',
@@ -284,6 +287,11 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
         success: false,
         message: 'No valid fields provided for update.',
       });
+    }
+    if (updates.phone !== undefined) {
+      const mobile = normalizeIndianMobile(updates.phone);
+      if (!mobile) return res.status(400).json({ success: false, message: 'Enter a valid 10-digit Indian mobile number.' });
+      updates.phone = mobile;
     }
 
     if (updates.department) {

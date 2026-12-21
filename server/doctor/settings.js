@@ -3,11 +3,11 @@ const User = require('../models/User');
 const Department = require('../models/Department');
 const { lockActiveDoctor } = require('../middleware/doctorAuthorization');
 const { recordMutation } = require('../activity/recordMutation');
+const { normalizeIndianMobile } = require('../validation/indianMobile');
 
 class DoctorSettingsError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
-const phonePattern = /^[+\d][\d\s()+.-]*$/;
 const controls = /[\x00-\x08\x0b-\x1f\x7f]/;
 function plainBody(value, allowed) {
   return value && typeof value === 'object' && !Array.isArray(value) &&
@@ -21,9 +21,9 @@ function profileFields(body) {
     if (typeof raw !== 'string') throw new DoctorSettingsError(400, `Invalid ${field}.`);
     const value = raw.trim();
     if (controls.test(value) || (field === 'name' && (!value || value.length > 120)) ||
-      (field === 'phone' && (!value || value.length > 40 || !phonePattern.test(value))) ||
+      (field === 'phone' && !normalizeIndianMobile(value)) ||
       (field === 'bio' && value.length > 2000)) throw new DoctorSettingsError(400, `Invalid ${field}.`);
-    changes[field] = value;
+    changes[field] = field === 'phone' ? normalizeIndianMobile(value) : value;
   }
   return changes;
 }

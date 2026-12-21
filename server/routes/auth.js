@@ -7,6 +7,7 @@ const Patient = require('../models/Patient');
 const mongoose = require('mongoose');
 const { getPatientTokenVersion, getAuthTokenVersion } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
+const { normalizeIndianMobile } = require('../validation/indianMobile');
 
 const router = express.Router();
 
@@ -40,7 +41,9 @@ router.post('/register', async (req, res) => {
 
     const normalizedEmail = String(email).trim().toLowerCase();
     const normalizedName = String(name).trim();
-    const normalizedPhone = String(phone).trim();
+    const normalizedPhone = normalizeIndianMobile(phone);
+    if (!normalizedPhone) return res.status(400).json({ success: false,
+      message: 'Enter a valid 10-digit Indian mobile number.' });
     const numericAge = Number(age);
 
     if (
