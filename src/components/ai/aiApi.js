@@ -59,5 +59,8 @@ export async function askConcierge(message, history, signal) {
     throw new Error('The concierge returned an unexpected response.');
   }
 
-  return body.reply.trim();
+  const sources = Array.isArray(body.sources) ? body.sources.filter((source) =>
+    source && typeof source.documentId === 'string' && typeof source.title === 'string' &&
+    source.documentId.length <= 100 && source.title.length <= 160).slice(0, 5) : [];
+  return { reply: body.reply.trim(), sources };
 }

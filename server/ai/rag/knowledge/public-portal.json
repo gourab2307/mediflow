@@ -1,0 +1,74 @@
+[
+  {
+    "id": "patient-registration",
+    "title": "Patient registration and login",
+    "category": "account",
+    "source": "server/routes/auth.js; src/pages/AuthPage.jsx",
+    "paragraphs": [
+      "Patients can register through the MediFlow sign-in page. Registration asks for a name, email, password, age, gender and Indian mobile number. After registration, the patient signs in with email and password.",
+      "A signed-in patient uses the patient dashboard. Doctors and administrators use accounts assigned to their respective roles; the public registration form creates patient accounts."
+    ]
+  },
+  {
+    "id": "appointment-booking",
+    "title": "Booking an appointment",
+    "category": "appointments",
+    "source": "server/routes/patient.js; server/doctor/availableSlots.js; src/components/patient/PatientBooking.jsx",
+    "paragraphs": [
+      "A patient signs in, opens Book Appointment in the patient dashboard, chooses a doctor and an available date and time, enters a reason for the visit, and submits the request. Available slots are checked when booking and may change before submission.",
+      "The public doctor directory helps visitors discover doctors. A patient account is required to submit an appointment request. The AI concierge cannot book or reserve an appointment."
+    ]
+  },
+  {
+    "id": "appointment-management",
+    "title": "Managing and cancelling appointments",
+    "category": "appointments",
+    "source": "server/routes/patient.js:255-383; src/components/patient/PatientAppointments.jsx",
+    "paragraphs": [
+      "Signed-in patients can view their appointments and appointment details in the patient dashboard. The dashboard provides cancellation for eligible appointments. Cancellation is subject to the appointment's current status, and the patient may be asked for a cancellation reason.",
+      "If an appointment cannot be cancelled in the portal, contact the hospital through its official channels. This knowledge base does not define a refund policy."
+    ]
+  },
+  {
+    "id": "doctor-department-discovery",
+    "title": "Finding doctors and departments",
+    "category": "directory",
+    "source": "server/routes/public.js; server/public/directory.js; src/pages/PublicDoctorsPage.jsx; src/pages/PublicDepartmentsPage.jsx",
+    "paragraphs": [
+      "The public MediFlow website provides doctor and department directories. Visitors can browse active departments and active doctor profiles, and search the directories. Doctor profiles include a specialization, qualification, experience, department, consultation fee and general availability status where recorded.",
+      "A doctor's general availability status does not guarantee an open appointment slot. Check current slots in the patient booking flow before submitting an appointment request."
+    ]
+  },
+  {
+    "id": "billing-payments",
+    "title": "Billing and payments",
+    "category": "billing",
+    "source": "server/routes/billing.js; server/routes/patient.js:75-165; src/components/patient/PatientBilling.jsx",
+    "paragraphs": [
+      "The patient dashboard shows the signed-in patient's invoices, payment history and billing summary. Patients can open invoice details and download invoice PDFs and payment receipts when available.",
+      "Hospital staff record payments in MediFlow. A listed payment method does not mean the AI concierge can take a payment or that an online payment gateway is available. Ask hospital billing staff about payment or refund questions that are not shown in the portal."
+    ]
+  },
+  {
+    "id": "patient-portal",
+    "title": "Patient portal features",
+    "category": "portal",
+    "source": "server/routes/patient.js; src/pages/PatientDashboard.jsx",
+    "paragraphs": [
+      "The signed-in patient dashboard includes an overview, doctor discovery, appointment booking and management, billing and payments, prescriptions, released medical records and account settings.",
+      "Patients can view released records and prescriptions associated with their own account. The AI concierge does not access or interpret private medical records. Medical questions should be directed to a qualified clinician."
+    ]
+  },
+  {
+    "id": "frequently-asked-questions",
+    "title": "Frequently asked questions",
+    "category": "faq",
+    "source": "server/routes/auth.js; server/routes/public.js; server/routes/patient.js; server/doctor/availableSlots.js",
+    "paragraphs": [
+      "Do I need an account to book? Yes. Visitors can browse public directories, while appointment requests are submitted from a signed-in patient account.",
+      "Can the AI concierge reserve a time? No. It can provide guidance and may show current public slot information, but booking must be completed in the patient portal.",
+      "Where can I see an invoice or receipt? Signed-in patients can open Billing in the patient dashboard to view available invoices and payment receipts.",
+      "Are doctor fees and slots fixed? Doctor profile fees and available slots can change. Confirm current information before booking."
+    ]
+  }
+]

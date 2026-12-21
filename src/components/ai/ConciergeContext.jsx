@@ -59,8 +59,8 @@ export function ConciergeProvider({ children }) {
     request.current = controller;
     const currentGeneration = generation.current;
     try {
-      const reply = await askConcierge(message, recentCompletedHistory(messages), controller.signal);
-      if (generation.current === currentGeneration) setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'assistant', text: reply }]);
+      const answer = await askConcierge(message, recentCompletedHistory(messages), controller.signal);
+      if (generation.current === currentGeneration) setMessages((current) => [...current, { id: crypto.randomUUID(), role: 'assistant', text: answer.reply, sources: answer.sources }]);
     } catch (failure) {
       if (generation.current === currentGeneration && !controller.signal.aborted) setError(failure.message);
     } finally {

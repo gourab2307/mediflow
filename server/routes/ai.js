@@ -50,8 +50,8 @@ router.post('/chat', rateLimit, async (req, res) => {
     return res.status(400).json({ success: false, message: 'Invalid conversation history.' });
   }
   try {
-    const reply = await getConciergeReply(message.trim(), history);
-    return res.json({ success: true, reply });
+    const answer = await getConciergeReply(message.trim(), history);
+    return res.json({ success: true, reply: answer.reply, ...(answer.sources?.length ? { sources: answer.sources } : {}) });
   } catch (error) {
     const code = error.code;
     const status = code === 'unavailable' ? 503 : code === 'quota' ? 503 : code === 'timeout' ? 504 : 502;

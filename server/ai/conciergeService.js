@@ -39,6 +39,8 @@ async function getConciergeReply(message, history = []) {
     { role: 'user', parts: [{ text: message }] },
   ];
   let executions = 0;
+  const knowledgeResults = new Map();
+  const sources = new Map();
   try {
     for (let round = 0; round <= MAX_ROUNDS; round += 1) {
       const response = await within(provider.client.models.generateContent({
@@ -52,7 +54,7 @@ async function getConciergeReply(message, history = []) {
       if (!calls.length) {
         const reply = response.text?.trim();
         if (!reply) throw new ConciergeError('empty');
-        return reply;
+        return { reply, ...(sources.size ? { sources: [...sources.values()] } : {}) };
       }
       if (round >= MAX_ROUNDS || calls.length + executions > MAX_EXECUTIONS || !candidate?.parts?.length) throw new ConciergeError('limit');
       contents.push(candidate);
@@ -61,10 +63,47 @@ async function getConciergeReply(message, history = []) {
         if (deadline <= Date.now()) throw new ConciergeError('timeout');
         executions += 1;
         let result;
-        try { result = await within(Promise.resolve().then(() => dispatch(call.name, call.args)), deadline); }
-        catch (error) {
-          if (error instanceof ConciergeError) throw error;
-          result = { error: error instanceof ToolError ? 'Invalid or unsupported tool request.' : 'Public information is temporarily unavailable.' };
+        const knowledgeKey = call.name === 'searchKnowledge' && typeof call.args?.query === 'string'
+          ? call.args.query.trim().replace(/\s+/g, ' ').toLowerCase() : null;
+        if (knowledgeKey && knowledgeResults.has(knowledgeKey)) result = knowledgeResults.get(knowledgeKey);
+        else {
+          try { result = await within(Promise.resolve().then(() => dispatch(call.name, call.args)), deadline); }
+          catch (error) {
+            if (error instanceof ConciergeError) throw error;
+            result = { error: error instanceof ToolError && error.code === 'private_query'
+              ? 'Remove personal identifiers and ask a general hospital guidance question.'
+              : error instanceof ToolError ? 'Invalid or unsupported tool request.'
+                : call.name === 'searchKnowledge' ? 'Public knowledge search is temporarily unavailable.'
+                  : 'Public information is temporarily unavailable.' };
+          }
+          if (knowledgeKey) knowledgeResults.set(knowledgeKey, result);
+        }
+        if (process.env.NODE_ENV !== 'production') {
+  const allowedTools = [
+    'searchKnowledge',
+    'getDepartments',
+    'findDoctors',
+    'getDoctorDetails',
+    'getAvailableSlots'
+  ];
+
+  console.log('[AI Tool]', {
+    name: allowedTools.includes(call.name) ? call.name : 'unknown',
+    status: result?.error ? 'failed' : 'success',
+    ...(call.name === 'searchKnowledge'
+      ? { chunks: result?.chunks?.length ?? 0 }
+      : {})
+  });
+}
+        if (call.name === 'searchKnowledge' && !result?.error && Array.isArray(result?.chunks)) {
+          for (const chunk of result.chunks) {
+            if (sources.size >= 5) break;
+            if (typeof chunk.documentId === 'string' && /^[a-z0-9-]{1,100}$/.test(chunk.documentId) &&
+                typeof chunk.title === 'string' && chunk.title.trim() && chunk.title.length <= 160 &&
+                !sources.has(chunk.documentId)) {
+              sources.set(chunk.documentId, { documentId: chunk.documentId, title: chunk.title.trim() });
+            }
+          }
         }
         responses.push({ functionResponse: { name: call.name || 'unknown', ...(call.id ? { id: call.id } : {}), response: result } });
       }

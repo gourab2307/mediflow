@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const data = require('./publicData');
+const { retrieveKnowledge } = require('../rag/retrieval');
 
 class ToolError extends Error { constructor(code) { super(code); this.code = code; } }
 const plain = (value) => value && typeof value === 'object' && !Array.isArray(value) && Object.getPrototypeOf(value) === Object.prototype;
@@ -9,6 +10,16 @@ const validId = (value) => typeof value === 'string' && mongoose.isObjectIdOrHex
 const date = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
 
 async function dispatch(name, args) {
+  if (name === 'searchKnowledge') {
+    if (!keys(args, ['query'], ['query']) || typeof args.query !== 'string' ||
+        !args.query.trim() || args.query.length > 300 || /[\x00-\x1f\x7f]/.test(args.query)) throw new ToolError('invalid');
+    const query = args.query.trim();
+    // Public guidance needs no email, phone number, record ID or medical narrative.
+    if (/[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|\+?\d[\d\s().-]{8,}\d|\b[a-f0-9]{24}\b|\b(?:my|our)\s+(?:diagnosis|symptoms|test results?|medical records?|prescriptions?|medication|condition)\b|\bi have\s+(?:been diagnosed|symptoms|a diagnosis)\b/i.test(query)) throw new ToolError('private_query');
+    const chunks = await retrieveKnowledge(query);
+    return { chunks: chunks.map(({ chunkId, documentId, title, category, content, sourceReference }) =>
+      ({ chunkId, documentId, title, category, content, sourceReference })) };
+  }
   if (!Object.hasOwn(data, name)) throw new ToolError('unknown');
   if (name === 'getDepartments') {
     if (!keys(args, [])) throw new ToolError('invalid');
