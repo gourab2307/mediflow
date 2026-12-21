@@ -3,6 +3,7 @@ require('dotenv').config();
 
 const express = require('express');
 const cors = require('cors');
+const { corsOrigins, validateBackendConfig } = require('./config/deployment');
 const mongoose = require('mongoose');
 const Patient = require('./models/Patient');
 const User = require('./models/User');
@@ -27,16 +28,16 @@ const { normalizeIndianMobile } = require('./validation/indianMobile');
 const { protect, authorize } = require('./middleware/authMiddleware');
 
 const app = express();
-const PORT = process.env.PORT || 5001;
 
-app.use(cors({ origin: 'http://localhost:5173' }));
+const allowedOrigins = corsOrigins();
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
 // Billing and inventory apply smaller JSON limits before the general parser.
 app.use('/api/billing', billingRoutes);
 app.use('/api/inventory', inventoryRoutes);
+app.use('/api/ai', aiRoutes);
 app.use(express.json());
 app.use('/api/auth', authRoutes);
 app.use('/api/public', publicRoutes);
-app.use('/api/ai', aiRoutes);
 app.use('/api/departments', departmentRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/appointments', appointmentRoutes);
@@ -324,15 +325,16 @@ app.patch('/api/patients/:id/reactivate', protect, authorize('admin'), (req, res
 // Connect to MongoDB before starting the server
 async function startServer() {
   try {
+    const { port } = validateBackendConfig();
     await mongoose.connect(process.env.MONGODB_URI);
 
     console.log('MongoDB connected successfully!');
 
-    app.listen(PORT, () => {
-      console.log(`MediFlow server running on http://localhost:${PORT}`);
+    app.listen(port, () => {
+      console.log(`MediFlow server listening on port ${port}`);
     });
   } catch (error) {
-    console.error('MongoDB connection failed:', error.message);
+    console.error('MediFlow server startup failed. Check backend configuration and database availability.');
     process.exit(1);
   }
 }

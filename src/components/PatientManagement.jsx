@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api/config.js';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import {
@@ -7,7 +8,7 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
 
-const API_URL = 'http://localhost:5001/api/patients';
+const API_URL = API_BASE_URL + '/api/patients';
 const PAGE_SIZE = 10;
 const REASON_LIMIT = 500;
 const genders = ['Male', 'Female', 'Other'];

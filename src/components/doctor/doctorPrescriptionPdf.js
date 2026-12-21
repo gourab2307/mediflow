@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { startReportDownload } from '../analytics/reportDownloads.js';
 
 const objectId = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
@@ -30,7 +31,7 @@ export async function requestDoctorPrescriptionPdf(token, appointmentId, signal)
   const timeout = AbortSignal.timeout(25000);
   let response;
   try {
-    response = await fetch(`http://localhost:5001/api/doctor/consultations/${appointmentId}/prescription/pdf`, {
+    response = await fetch(`${API_BASE_URL}/api/doctor/consultations/${appointmentId}/prescription/pdf`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/pdf' }, cache: 'no-store',
       signal: AbortSignal.any([signal, timeout]),
     });

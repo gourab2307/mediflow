@@ -1,7 +1,8 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { startReportDownload } from '../analytics/reportDownloads.js';
 import { mapInvoice, PatientBillingError } from './patientBillingApi.js';
 
-const ROOT = 'http://localhost:5001/api/patient/billing/invoices';
+const ROOT = API_BASE_URL + '/api/patient/billing/invoices';
 const ID = /^[a-f\d]{24}$/i;
 const amount = (value) => Number.isSafeInteger(value) && value >= 0;
 const validDate = (value) => value === null || (typeof value === 'string' && Number.isFinite(Date.parse(value)));

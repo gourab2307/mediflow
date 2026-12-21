@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { rangeError, rangeKey } from '../analytics/analyticsDateRange.js';
 
 export class DashboardRequestError extends Error {
@@ -53,7 +54,7 @@ export async function dashboardRequest(range, token, signal) {
   const timeout = AbortSignal.timeout(25000);
   let response;
   try {
-    response = await fetch('http://localhost:5001/api/dashboard/overview?' + new URLSearchParams(range), {
+    response = await fetch(API_BASE_URL + '/api/dashboard/overview?' + new URLSearchParams(range), {
       headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.any([signal, timeout]),
     });
   } catch (error) {

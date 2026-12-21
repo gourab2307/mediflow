@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api/config.js';
 import { useEffect, useState } from 'react';
 import {
   Search,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
-const API_URL = 'http://localhost:5001/api/departments';
+const API_URL = API_BASE_URL + '/api/departments';
 
 const emptyForm = {
   name: '',
@@ -64,7 +65,7 @@ const fetchDepartments = async () => {
 
 const fetchDoctors = async () => {
   try {
-    const response = await fetch('http://localhost:5001/api/doctors', {
+    const response = await fetch(API_BASE_URL + '/api/doctors', {
       headers: {
         Authorization: `Bearer ${token}`,
       },

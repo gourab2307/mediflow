@@ -1,6 +1,7 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { utcDay } from './patientSlotsApi.js';
 
-const ROOT = 'http://localhost:5001/api/patient/medical-records';
+const ROOT = API_BASE_URL + '/api/patient/medical-records';
 const ID = /^[a-f\d]{24}$/i;
 const nonnegative = (value) => Number.isSafeInteger(value) && value >= 0;
 export const initialMedicalRecordFilters = Object.freeze({ page: 1, search: '', departmentId: '', from: '', to: '' });

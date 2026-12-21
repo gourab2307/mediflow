@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const utcDay = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
@@ -36,7 +37,7 @@ export async function doctorOverviewRequest(token, signal) {
   const timeout = AbortSignal.timeout(20000);
   let response;
   try {
-    response = await fetch('http://localhost:5001/api/doctor/overview', {
+    response = await fetch(API_BASE_URL + '/api/doctor/overview', {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       cache: 'no-store', signal: AbortSignal.any([signal, timeout]),
     });

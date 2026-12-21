@@ -1,6 +1,7 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { createSubmissionGate } from './patientBookingApi.js';
 
-const base = 'http://localhost:5001/api/patient/appointments/';
+const base = API_BASE_URL + '/api/patient/appointments/';
 const idPattern = /^[a-f\d]{24}$/i;
 export class PatientAppointmentDetailError extends Error {
   constructor(message, status = 0, uncertain = false) { super(message); this.status = status; this.uncertain = uncertain; }

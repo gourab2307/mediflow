@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { utcDay } from './patientSlotsApi.js';
 
 export const appointmentScopes = Object.freeze(['all', 'upcoming', 'today', 'past']);
@@ -47,7 +48,7 @@ export async function patientAppointmentsRequest(filters, token, signal) {
   const timeout = AbortSignal.timeout(20000);
   let response;
   try {
-    response = await fetch('http://localhost:5001/api/patient/appointments?' + appointmentQuery(filters), {
+    response = await fetch(API_BASE_URL + '/api/patient/appointments?' + appointmentQuery(filters), {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       cache: 'no-store', signal: AbortSignal.any([signal, timeout]),
     });

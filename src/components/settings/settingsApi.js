@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:5001/api/settings';
+import { API_BASE_URL } from '../../api/config.js';
+const API_URL = API_BASE_URL + '/api/settings';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const text = (value) => typeof value === 'string';
 

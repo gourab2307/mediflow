@@ -1,8 +1,9 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { startReportDownload } from '../analytics/reportDownloads.js';
 import { PatientBillingError } from './patientBillingApi.js';
 import { invoiceDownloadGate } from './patientInvoiceDetailApi.js';
 
-const ROOT = 'http://localhost:5001/api/patient/billing/payments';
+const ROOT = API_BASE_URL + '/api/patient/billing/payments';
 const ID = /^[a-f\d]{24}$/i;
 const METHODS = ['Cash', 'UPI', 'Card', 'Bank Transfer'];
 const validAmount = (value) => Number.isSafeInteger(value) && value >= 0;

@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const iso = (value) => typeof value === 'string' && Number.isFinite(Date.parse(value));

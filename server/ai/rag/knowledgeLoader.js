@@ -1,8 +1,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const FILE = path.join(__dirname, 'knowledge', 'public-portal.json');
-function loadKnowledge() {
-  const documents = JSON.parse(fs.readFileSync(FILE, 'utf8'));
+function validateKnowledge(documents) {
   if (!Array.isArray(documents) || !documents.every((doc) =>
     doc && /^[a-z0-9-]+$/.test(doc.id) && typeof doc.title === 'string' && doc.title.trim() &&
     typeof doc.category === 'string' && typeof doc.source === 'string' &&
@@ -11,4 +10,5 @@ function loadKnowledge() {
   if (new Set(documents.map((doc) => doc.id)).size !== documents.length) throw new Error('Duplicate knowledge document ID.');
   return documents;
 }
-module.exports = { loadKnowledge };
+function loadKnowledge() { return validateKnowledge(JSON.parse(fs.readFileSync(FILE, 'utf8'))); }
+module.exports = { loadKnowledge, validateKnowledge };

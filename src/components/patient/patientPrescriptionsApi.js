@@ -1,8 +1,9 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { medicalRecordFilterError, medicalRecordQuery } from './patientMedicalRecordsApi.js';
 import { prescriptionFilename } from '../doctor/doctorPrescriptionPdf.js';
 import { startReportDownload } from '../analytics/reportDownloads.js';
 
-const ROOT = 'http://localhost:5001/api/patient/prescriptions';
+const ROOT = API_BASE_URL + '/api/patient/prescriptions';
 const ID = /^[a-f\d]{24}$/i;
 const nonnegative = (value) => Number.isSafeInteger(value) && value >= 0;
 export class PatientPrescriptionError extends Error {

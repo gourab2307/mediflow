@@ -1,4 +1,5 @@
-const endpoint = 'http://localhost:5001/api/ai/chat';
+import { API_BASE_URL } from '../../api/config.js';
+const endpoint = API_BASE_URL + '/api/ai/chat';
 
 export async function askConcierge(message, history, signal) {
   const timeout = AbortSignal.timeout(35000);
@@ -27,6 +28,12 @@ export async function askConcierge(message, history, signal) {
   if (signal.aborted) throw new DOMException('Aborted', 'AbortError');
 
   if (!response.ok) {
+    if (response.status === 503) {
+      const body = await response.json().catch(() => null);
+      if (body?.message === 'AI concierge is at capacity. Please try again shortly.') {
+        throw new Error('The concierge is busy with other requests. Please try again shortly.');
+      }
+    }
     const messages = {
       400: 'Please check your question and try again.',
       429: 'You have reached the request limit. Please wait 15 minutes.',

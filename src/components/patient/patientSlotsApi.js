@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 const DAY_MS = 86_400_000;
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 export class PatientSlotsError extends Error {
@@ -50,7 +51,7 @@ export async function availableSlotsRequest(doctorId, date, token, signal) {
   const timeout = AbortSignal.timeout(20000);
   let response;
   try {
-    response = await fetch(`http://localhost:5001/api/doctors/${encodeURIComponent(doctorId)}/available-slots?date=${date}`, {
+    response = await fetch(`${API_BASE_URL}/api/doctors/${encodeURIComponent(doctorId)}/available-slots?date=${date}`, {
       headers: { Authorization: `Bearer ${token}`, Accept: 'application/json' },
       cache: 'no-store', signal: AbortSignal.any([signal, timeout]),
     });

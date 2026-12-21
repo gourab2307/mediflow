@@ -1,6 +1,7 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { formatPatientPaise } from './patientOverviewApi.js';
 
-const ROOT = 'http://localhost:5001/api/patient/billing';
+const ROOT = API_BASE_URL + '/api/patient/billing';
 const STATUSES = ['Unpaid', 'Partially Paid', 'Paid', 'Void'];
 const validAmount = (value) => Number.isSafeInteger(value) && value >= 0;
 const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value) &&

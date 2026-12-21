@@ -1,4 +1,5 @@
-const base = 'http://localhost:5001/api/patient';
+import { API_BASE_URL } from '../../api/config.js';
+const base = API_BASE_URL + '/api/patient';
 export class PatientDoctorsError extends Error {
   constructor(message, status = 0) { super(message); this.status = status; }
 }

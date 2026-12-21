@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { useEffect, useState } from 'react';
 import { bucketLimits, intervals, isCalendarDate, rangeError, rangeKey, utcWeekStart } from './analyticsDateRange.js';
 import { outcomeStyles } from './analyticsFormat.js';
@@ -326,7 +327,7 @@ export async function analyticsRequest(range, token, signal, report = 'overview'
   let response;
   try {
     const endpoint = report === 'clinical' ? 'clinical-activity' : report;
-    response = await fetch(`http://localhost:5001/api/analytics/${endpoint}?` + new URLSearchParams(range), {
+    response = await fetch(`${API_BASE_URL}/api/analytics/${endpoint}?` + new URLSearchParams(range), {
       headers: { Authorization: `Bearer ${token}` }, cache: 'no-store', signal: AbortSignal.any([signal, timeout]),
     });
   } catch (error) {

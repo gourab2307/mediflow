@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { intervals, rangeError } from './analyticsDateRange.js';
 
 export const reportTypes = Object.freeze([
@@ -18,7 +19,7 @@ export const reportError = (type, format, range) => {
 export function exportUrl(type, format, range) {
   const problem = reportError(type, format, range);
   if (problem) throw new Error(problem);
-  return `http://localhost:5001/api/analytics/reports/${type}/export?` +
+  return `${API_BASE_URL}/api/analytics/reports/${type}/export?` +
     new URLSearchParams({ format, from: range.from, to: range.to, interval: range.interval });
 }
 

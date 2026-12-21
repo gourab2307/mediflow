@@ -1,4 +1,5 @@
-const API_URL = 'http://localhost:5001/api/activity-logs';
+import { API_BASE_URL } from '../../api/config.js';
+const API_URL = API_BASE_URL + '/api/activity-logs';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const id = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);

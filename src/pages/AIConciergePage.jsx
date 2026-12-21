@@ -13,6 +13,6 @@ export default function AIConciergePage() {
       <button type="button" onClick={clear} disabled={!messages.length && !pending} className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-mf-border bg-mf-surface px-2.5 py-1.5 text-sm text-mf-text hover:bg-mf-soft focus-visible:outline-2 focus-visible:outline-mf-accent disabled:opacity-50"><RotateCcw size={15} />New chat</button>
     </header>
     <section aria-label="AI concierge chat" className="flex min-h-0 flex-1 flex-col overflow-hidden"><ConciergeMessages /><ConciergeComposer /></section>
-    <p className="mx-auto w-full max-w-[900px] px-2 pt-1 text-center text-[11px] leading-4 text-mf-muted">Hospital guidance only, not medical advice. Avoid sharing sensitive information. Availability may change; confirm slots before booking. Hospital-specific policies may require staff confirmation.</p>
+    <p className="mx-auto w-full max-w-[900px] px-2 pt-1 text-center text-[11px] leading-4 text-mf-muted">Hospital service information, not medical advice. Do not share personal identifiers, medical records, passwords or payment details. Messages may be processed by an external AI provider. Availability may change; confirm before booking.</p>
   </main></PublicLayout>;
 }

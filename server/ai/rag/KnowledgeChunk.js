@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const schema = new mongoose.Schema({
   chunkId: { type: String, required: true, unique: true, immutable: true },
+  managedCorpus: { type: String },
   documentId: { type: String, required: true },
   title: { type: String, required: true },
   category: { type: String, required: true },

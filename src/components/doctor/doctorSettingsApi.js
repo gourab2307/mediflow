@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api/doctor/settings/';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api/doctor/settings/';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const controls = (value) => [...value].some((character) => {
   const code = character.charCodeAt(0);

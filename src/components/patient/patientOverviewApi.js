@@ -1,4 +1,5 @@
-const base = 'http://localhost:5001/api/patient';
+import { API_BASE_URL } from '../../api/config.js';
+const base = API_BASE_URL + '/api/patient';
 export const overviewResources = Object.freeze({
   overview: '/overview', billing: '/billing/summary',
   records: '/medical-records?page=1&limit=1', prescriptions: '/prescriptions?page=1&limit=1',

@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { bookingWindow, dateInWindow } from './patientSlotsApi.js';
 
 const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -40,7 +41,7 @@ export function createSubmissionGate() {
 export async function submitPatientBooking(payload, token) {
   let response;
   try {
-    response = await fetch('http://localhost:5001/api/patient/appointments', {
+    response = await fetch(API_BASE_URL + '/api/patient/appointments', {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json',
         'Content-Type': 'application/json' }, cache: 'no-store', body: JSON.stringify(payload),
     });

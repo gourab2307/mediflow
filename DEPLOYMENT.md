@@ -1,0 +1,39 @@
+# MediFlow deployment configuration
+
+## Local development
+
+Run Vite and the backend as usual. Without `VITE_API_BASE_URL`, Vite development uses `http://localhost:5001`. Without `CORS_ORIGINS`, non-production backend configuration allows `http://localhost:5173`. The backend uses port 5001 unless `PORT` is supplied. Copy the example files to local `.env` files and supply your own secrets; never commit real values.
+
+## Frontend build
+
+Set `VITE_API_BASE_URL` to the backend's absolute HTTP(S) origin before building, for example `https://api.example.com`. It is baked into the frontend bundle and is not secret. Production has no localhost fallback. The frontend expects the backend paths to remain under `/api`.
+
+## Backend
+
+Set `MONGODB_URI` and `JWT_SECRET`. Set `CORS_ORIGINS` to a comma-separated list of exact frontend origins in production, for example `https://app.example.com,https://www.example.com`. No wildcard origins are accepted. Browser CORS does not authenticate requests; non-browser clients can still reach public endpoints. The hosting provider may set `PORT`. `GEMINI_API_KEY` and `GEMINI_MODEL` are optional for hospital features; the AI endpoint reports unavailability if either is missing. `AI_TOOL_DIAGNOSTICS=true` enables metadata-only tool logs; `AI_USAGE_DIAGNOSTICS=true` logs request outcome, duration, call counts and provider token counts when supplied. Neither logs prompts or IPs.
+
+Configure `trust proxy` only after verifying the hosting provider's proxy chain and which proxy sets `X-Forwarded-For`. The AI rate limiter uses `req.ip`; an incorrect setting can collapse all users to one IP or let clients spoof addresses. Do not enable it blindly.
+
+## AI and Atlas prerequisites
+
+The `mediflow` database must contain the version-controlled public knowledge chunks and a ready Atlas Vector Search index named `knowledge_vector_index` on `knowledgechunks.embedding`, 768 dimensions, cosine similarity. Run ingestion manually from `server/` after reviewing the knowledge source. Configure Gemini quota and provider credentials separately. This configuration does not deploy services or create the index.
+
+## AI capacity limits
+
+The AI route accepts only JSON up to 32 KB. Its default in-memory limit is 10 requests per IP per 15 minutes, one active request per IP and five active requests per process. Full tracking storage rejects new IPs without evicting active windows. HTTP 429 includes `Retry-After`; concurrency saturation returns HTTP 503 with a short retry hint. A request can make at most two distinct knowledge searches, while identical searches reuse the per-request result. These protections apply **only to one backend process** and reset on restart. Before unrestricted public access, add shared rate limiting or an appropriate edge control. Cancellation is propagated where supported; capacity remains held until tracked underlying work settles.
+
+## AI privacy and medical safety
+
+The public concierge screens obvious sensitive identifiers, clinical documents and clear emergencies before provider use. It also checks model-generated tool arguments and obvious unsafe medical claims in replies. Blocked input receives predefined guidance without a Gemini or embedding call. These are heuristic rules: they cannot guarantee de-identification or medical safety, and false positives or misses are possible. The chat UI warns users not to share identifiers, medical records, credentials or payment details. Messages and bounded history sent for normal requests may be processed by the external Gemini provider; review provider retention, region, terms and consent requirements before real patient use. Retrieved public knowledge is not a substitute for clinician review. Do not claim regulatory compliance based on these controls alone.
+
+## AI cancellation and recovery
+
+Each AI chat request has a 30-second overall deadline. The server listens for a premature response-socket close and aborts the request-scoped signal. Gemini generation and embedding calls use the installed SDK's `abortSignal` and a remaining-time HTTP timeout. Atlas vector aggregation receives a driver-supported signal plus `maxTimeMS`; public directory and slot helpers retain their existing database time limits but do not currently accept a signal. No new provider or tool call is scheduled after cancellation or deadline expiry. The frontend's New Chat aborts its fetch and ignores stale responses.
+
+The SDK documents that aborting its client request does not necessarily cancel work or billing at the provider. The server retains a concurrency slot until tracked underlying promises settle, even after a timeout or client disconnect. An operation that never settles can therefore hold capacity indefinitely; restart the process after investigating persistent saturation, and monitor timeout, cancellation and provider-unavailable outcomes. Avoid automatic retries: they can multiply paid calls. If Gemini is unavailable, hospital features remain usable and AI returns a safe temporary error. If Atlas retrieval fails, the concierge reports that public knowledge is unavailable rather than inventing an answer; other permitted tools may continue while time remains.
+
+### Public knowledge maintenance
+
+From `server/`, review `ai/rag/knowledge/public-portal.json` against the product workflows, then run `npm run ai:ingest:dry-run`, `npm run ai:ingest`, and check that ingestion reports zero failures. Run `npm run ai:prune:preview` to inspect stale managed chunk IDs. After a backup and review, `npm run ai:prune:apply` explicitly removes them. Ingestion never prunes automatically. Do not run ingestion and pruning concurrently; the scope checks are not transactional. An empty or invalid source, incomplete ingestion, or unmarked legacy records prevent or limit deletion. See `ai/rag/README.md` for marker migration and limitations.
+
+Run `npm run ai:evaluate -- --live` only when live retrieval evaluation is intended. The current 19-case synthetic dataset makes up to 19 Gemini query embedding calls and 19 Atlas searches, with no generation calls. Review top-1 accuracy, top-3 hit rate, no-match accuracy, failed cases and retrieval errors separately. Similarity scores are not confidence probabilities, and retrieved document labels are not claim-level citations.

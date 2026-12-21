@@ -1,0 +1,21 @@
+[
+  { "question": "How do I create a patient account?", "relevantDocumentIds": ["patient-registration", "frequently-asked-questions"] },
+  { "question": "Where can I log in after registering?", "relevantDocumentIds": ["patient-registration"] },
+  { "question": "Can visitors book without signing in?", "relevantDocumentIds": ["appointment-booking", "frequently-asked-questions"] },
+  { "question": "What steps do I take to schedule a visit?", "relevantDocumentIds": ["appointment-booking"] },
+  { "question": "Can the assistant reserve an appointment slot?", "relevantDocumentIds": ["appointment-booking", "frequently-asked-questions"] },
+  { "question": "Where are my upcoming appointments?", "relevantDocumentIds": ["appointment-management", "patient-portal"] },
+  { "question": "How do I cancel a booking?", "relevantDocumentIds": ["appointment-management"] },
+  { "question": "Why might cancellation be unavailable?", "relevantDocumentIds": ["appointment-management"] },
+  { "question": "Where can I browse specialties and clinicians?", "relevantDocumentIds": ["doctor-department-discovery"] },
+  { "question": "Does a doctor's general availability guarantee an open slot?", "relevantDocumentIds": ["doctor-department-discovery", "frequently-asked-questions"] },
+  { "question": "Where do I find my invoice?", "relevantDocumentIds": ["billing-payments", "frequently-asked-questions"] },
+  { "question": "Can I download a payment receipt?", "relevantDocumentIds": ["billing-payments", "frequently-asked-questions"] },
+  { "question": "Can the AI take my payment?", "relevantDocumentIds": ["billing-payments"] },
+  { "question": "What can I do in the patient portal?", "relevantDocumentIds": ["patient-portal"] },
+  { "question": "Where are my released records and prescriptions?", "relevantDocumentIds": ["patient-portal"] },
+  { "question": "How do I manage a visit from my account?", "relevantDocumentIds": ["appointment-management", "patient-portal", "appointment-booking"] },
+  { "question": "How do I grow tomatoes on a balcony?", "expectNoMatch": true },
+  { "question": "What are the rules of chess castling?", "expectNoMatch": true },
+  { "question": "How do I change a bicycle tire?", "expectNoMatch": true }
+]

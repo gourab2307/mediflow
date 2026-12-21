@@ -1,6 +1,7 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { DoctorAvailabilityError } from './doctorAvailabilityApi.js';
 
-const ROOT = 'http://localhost:5001/api/doctor/availability/exceptions';
+const ROOT = API_BASE_URL + '/api/doctor/availability/exceptions';
 const time = /^([01]\d|2[0-3]):[0-5]\d$/;
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 export const utcDate = (value) => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)

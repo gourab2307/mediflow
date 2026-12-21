@@ -4,10 +4,13 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test ai/rag/maintenance.test.js ai/concierge.test.js ai/guards.test.js ai/route.test.js",
     "ai:ingest": "node ai/rag/ingest.js",
     "ai:ingest:dry-run": "node ai/rag/ingest.js --dry-run",
-    "ai:search": "node ai/rag/search.js"
+    "ai:search": "node ai/rag/search.js",
+    "ai:prune:preview": "node ai/rag/prune.js",
+    "ai:prune:apply": "node ai/rag/prune.js --apply",
+    "ai:evaluate": "node ai/rag/evaluate.js"
   },
   "keywords": [],
   "author": "",

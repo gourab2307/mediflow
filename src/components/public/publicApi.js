@@ -1,4 +1,5 @@
-const API_BASE = 'http://localhost:5001/api/public'
+import { API_BASE_URL } from '../../api/config.js';
+const API_BASE = API_BASE_URL + '/api/public'
 const MAX_RESPONSE_BYTES = 1_000_000
 
 export class PublicApiError extends Error {

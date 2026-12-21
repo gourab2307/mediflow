@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api/doctor/consultations/';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api/doctor/consultations/';
 const id = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const textFields = { symptoms: 4000, clinicalObservations: 4000, diagnosis: 2000,

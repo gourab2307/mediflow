@@ -1,6 +1,7 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { useEffect, useRef, useState } from 'react';
 
-const API_URL = 'http://localhost:5001/api/billing';
+const API_URL = API_BASE_URL + '/api/billing';
 const DAY = 86400000;
 const MAX_PAISE = BigInt(Number.MAX_SAFE_INTEGER);
 const inr = new Intl.NumberFormat('en-IN', {

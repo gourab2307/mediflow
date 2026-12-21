@@ -1,7 +1,8 @@
+import { API_BASE_URL } from '../../api/config.js';
 import { useCallback, useEffect, useState } from 'react';
 import { useDebouncedValue } from '../billing/billingApi.js';
 
-const API_URL = 'http://localhost:5001/api';
+const API_URL = API_BASE_URL + '/api';
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const nullableCount = (value) => value === null || count(value);
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);

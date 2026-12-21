@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api/doctor/settings';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api/doctor/settings';
 const statuses = ['Available', 'Unavailable'];
 
 export class DoctorBookingStatusError extends Error {

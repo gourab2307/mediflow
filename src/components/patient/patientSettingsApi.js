@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api/patient/profile';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api/patient/profile';
 const GENDERS = ['Male', 'Female', 'Other'];
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../../utils/indianMobile.js';
 const hasControls = (value) => [...value].some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127);
@@ -115,7 +116,7 @@ export async function patientPasswordChange(token, form, signal) {
   const timeout = AbortSignal.timeout(20000);
   let response;
   try {
-    response = await fetch('http://localhost:5001/api/patient/settings/password', {
+    response = await fetch(API_BASE_URL + '/api/patient/settings/password', {
       method: 'POST', headers: { Authorization: `Bearer ${token}`, Accept: 'application/json',
         'Content-Type': 'application/json' }, body: JSON.stringify(payload), cache: 'no-store',
       signal: AbortSignal.any([signal, timeout]),

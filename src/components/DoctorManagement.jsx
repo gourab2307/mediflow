@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api/config.js';
 import { useEffect, useState } from 'react';
 import {
   Search,
@@ -13,8 +14,8 @@ import {
 import { useAuth } from '../context/AuthContext.jsx';
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
 
-const API_URL = 'http://localhost:5001/api/doctors';
-const DEPARTMENT_URL = 'http://localhost:5001/api/departments';
+const API_URL = API_BASE_URL + '/api/doctors';
+const DEPARTMENT_URL = API_BASE_URL + '/api/departments';
 
 const emptyForm = {
   name: '',

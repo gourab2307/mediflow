@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '../api/config.js';
 
 import { useEffect, useState } from 'react';
 import {
@@ -11,7 +12,7 @@ import {
 
 import { useAuth } from '../context/AuthContext.jsx';
 
-const API_URL = 'http://localhost:5001/api/appointments';
+const API_URL = API_BASE_URL + '/api/appointments';
 
 function AppointmentManagement() {
   const { token } = useAuth();

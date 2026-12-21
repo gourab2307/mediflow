@@ -1,4 +1,5 @@
-const ROOT = 'http://localhost:5001/api/doctor/patients';
+import { API_BASE_URL } from '../../api/config.js';
+const ROOT = API_BASE_URL + '/api/doctor/patients';
 const object = (value) => value !== null && typeof value === 'object' && !Array.isArray(value);
 const count = (value) => Number.isSafeInteger(value) && value >= 0;
 const id = (value) => typeof value === 'string' && /^[a-f\d]{24}$/i.test(value);
