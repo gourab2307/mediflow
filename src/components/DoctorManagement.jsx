@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../api/config.js';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Search,
   Plus,
@@ -8,13 +8,17 @@ import {
   RefreshCw,
   X,
   Trash2,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext.jsx';
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
+import { doctorPagePath, isCurrentDoctorPage, validDoctorPage } from './doctor/doctorDirectoryQuery.js';
 
 const API_URL = API_BASE_URL + '/api/doctors';
 const DEPARTMENT_URL = API_BASE_URL + '/api/departments';
+const PAGE_SIZE = 10;
 
 const emptyForm = {
   name: '',
@@ -34,41 +38,59 @@ const emptyForm = {
 function DoctorManagement() {
   const { token } = useAuth();
 
-  const [doctors, setDoctors] = useState([]);
+  const [doctorPage, setDoctorPage] = useState({ data: null, pagination: null, summary: null, error: '', key: '' });
   const [departments, setDepartments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [message, setMessage] = useState('');
 
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [status, setStatus] = useState('all');
+  const [departmentId, setDepartmentId] = useState('');
+  const [page, setPage] = useState(1);
+  const [revision, setRevision] = useState(0);
   const [showForm, setShowForm] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-  const fetchDoctors = useCallback(async () => {
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch(API_URL, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || 'Failed to fetch doctors.');
+  const key = JSON.stringify([page, debouncedSearch, status, departmentId, revision]);
+  const currentKey = useRef(key);
+  useEffect(() => { currentKey.current = key; }, [key]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch(API_URL + doctorPagePath({ page, limit: PAGE_SIZE, search: debouncedSearch,
+          status, departmentId }), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Failed to fetch doctors.');
+        if (!validDoctorPage(result)) throw new Error('The doctor directory response was incomplete.');
+        if (!isCurrentDoctorPage(controller.signal, key, currentKey.current)) return;
+        if (page > Math.max(1, result.pagination.totalPages)) {
+          setPage(Math.max(1, result.pagination.totalPages));
+          return;
+        }
+        setDoctorPage({ data: result.data, pagination: result.pagination, summary: result.summary, error: '', key });
+      } catch (err) {
+        if (!isCurrentDoctorPage(controller.signal, key, currentKey.current)) return;
+        setDoctorPage((previous) => previous.key === key ? { ...previous, error: err.message }
+          : { data: null, pagination: null, summary: previous.summary, error: err.message, key });
       }
-
-      setDoctors(result.data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [token]);
+    };
+    void load();
+    return () => controller.abort();
+  }, [token, key, page, debouncedSearch, status, departmentId]);
+  const searchPending = search.trim() !== debouncedSearch;
+  const loading = searchPending || doctorPage.key !== key;
+  const doctors = !loading ? doctorPage.data ?? [] : [];
+  const error = !loading ? doctorPage.error : '';
+  const summary = doctorPage.summary;
+  const pagination = !loading ? doctorPage.pagination : null;
+  const refreshDoctors = () => setRevision((value) => value + 1);
 
   const fetchDepartments = useCallback(async () => {
     try {
@@ -86,7 +108,7 @@ function DoctorManagement() {
 
       setDepartments(result.data || []);
     } catch (err) {
-      setError(err.message);
+      setMessage(err.message);
     }
   }, [token]);
 
@@ -95,12 +117,11 @@ function DoctorManagement() {
     let active = true;
     queueMicrotask(() => {
       if (active) {
-        void fetchDoctors();
         void fetchDepartments();
       }
     });
     return () => { active = false; };
-  }, [token, fetchDoctors, fetchDepartments]);
+  }, [token, fetchDepartments]);
     function openAddForm() {
     setEditingDoctor(null);
     setFormData(emptyForm);
@@ -199,7 +220,7 @@ function DoctorManagement() {
       );
 
       closeForm();
-      await fetchDoctors();
+      refreshDoctors();
     } catch (err) {
       setMessage(err.message);
     } finally {
@@ -232,7 +253,7 @@ function DoctorManagement() {
       }
 
       setMessage('Doctor deactivated successfully!');
-      await fetchDoctors();
+      refreshDoctors();
     } catch (err) {
       setMessage(err.message);
     }
@@ -266,28 +287,11 @@ function DoctorManagement() {
       }
 
       setMessage('Doctor reactivated successfully!');
-      await fetchDoctors();
+      refreshDoctors();
     } catch (err) {
       setMessage(err.message);
     }
   }
-    const filteredDoctors = doctors.filter((doctor) => {
-    const query = search.toLowerCase();
-
-    return (
-      doctor.name?.toLowerCase().includes(query) ||
-      doctor.specialization?.toLowerCase().includes(query) ||
-      doctor.qualification?.toLowerCase().includes(query) ||
-      doctor.phone?.toLowerCase().includes(query) ||
-      doctor.userId?.email?.toLowerCase().includes(query) ||
-      doctor.department?.name?.toLowerCase().includes(query)
-    );
-  });
-
-  const activeDoctors = doctors.filter(
-    (doctor) => doctor.isActive !== false
-  );
-
   const inputClass =
     'w-full rounded-xl border border-mf-border bg-mf-surface px-4 py-3 text-sm text-mf-text outline-none transition placeholder:text-mf-muted focus:border-mf-accent';
 
@@ -338,7 +342,7 @@ function DoctorManagement() {
         <p className="text-sm text-mf-muted">
           Total Doctors
         </p>
-        <h3 className="mt-2 text-3xl font-bold">{doctors.length}</h3>
+        <h3 className="mt-2 text-3xl font-bold">{summary?.total ?? '—'}</h3>
       </div>
 
       <div className="rounded-2xl border border-mf-border bg-mf-surface p-5 shadow-sm">
@@ -346,7 +350,7 @@ function DoctorManagement() {
           Active Doctors
         </p>
         <h3 className="mt-2 text-3xl font-bold text-mf-accent">
-          {activeDoctors.length}
+          {summary?.active ?? '—'}
         </h3>
       </div>
 
@@ -355,7 +359,7 @@ function DoctorManagement() {
           Inactive Doctors
         </p>
         <h3 className="mt-2 text-3xl font-bold text-mf-danger">
-          {doctors.length - activeDoctors.length}
+          {summary?.inactive ?? '—'}
         </h3>
       </div>
     </section>
@@ -370,15 +374,23 @@ function DoctorManagement() {
         <input
           type="text"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
+          maxLength={80}
+          onChange={(event) => { setSearch(event.target.value); setPage(1); }}
           placeholder="Search by doctor name, specialization, email or department..."
           className={`${inputClass} pl-11`}
         />
       </div>
+      <select aria-label="Doctor status" value={status} onChange={(event) => { setStatus(event.target.value); setPage(1); }} className={inputClass + ' sm:w-36'}>
+        <option value="all">All statuses</option><option value="active">Active</option><option value="inactive">Inactive</option>
+      </select>
+      <select aria-label="Doctor department" value={departmentId} onChange={(event) => { setDepartmentId(event.target.value); setPage(1); }} className={inputClass + ' sm:w-44'}>
+        <option value="">All departments</option>
+        {departments.map((department) => <option key={department._id} value={department._id}>{department.name}</option>)}
+      </select>
 
       <button
         onClick={() => {
-          fetchDoctors();
+          refreshDoctors();
           fetchDepartments();
         }}
         disabled={loading}
@@ -601,29 +613,30 @@ function DoctorManagement() {
         <div className="p-8 text-center">
           <p className="text-sm font-medium text-mf-danger">{error}</p>
           <button
-            onClick={fetchDoctors}
+            onClick={refreshDoctors}
             className="mt-4 text-sm font-semibold text-mf-accent"
           >
             Try again
           </button>
         </div>
-      ) : filteredDoctors.length === 0 ? (
+      ) : doctors.length === 0 ? (
         <div className="p-12 text-center">
           <Stethoscope size={30} className="mx-auto text-mf-muted" />
 
           <p className="mt-3 font-semibold">
-            {search
+            {search || status !== 'all' || departmentId
               ? 'No matching doctors found'
               : 'No doctors registered yet'}
           </p>
 
           <p className="mt-2 text-sm text-mf-muted">
-            {search
+            {search || status !== 'all' || departmentId
               ? 'Try another search term.'
               : 'Add your first doctor to get started.'}
           </p>
         </div>
       ) : (
+        <>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[950px] text-left text-sm">
             <thead className="bg-mf-soft text-xs uppercase tracking-wider text-mf-muted">
@@ -639,7 +652,7 @@ function DoctorManagement() {
             </thead>
 
             <tbody className="divide-y divide-mf-border">
-              {filteredDoctors.map((doctor) => (
+              {doctors.map((doctor) => (
                 <tr
                   key={doctor._id}
                   className="transition hover:bg-mf-soft"
@@ -722,6 +735,15 @@ function DoctorManagement() {
             </tbody>
           </table>
         </div>
+        {pagination && <nav aria-label="Doctor pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-mf-border px-5 py-3 text-sm">
+          <span className="text-mf-muted">Showing {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, pagination.total)} of {pagination.total}</span>
+          <div className="flex items-center gap-2">
+            <button type="button" aria-label="Previous doctor page" disabled={page <= 1} onClick={() => setPage(page - 1)} className="rounded-lg border border-mf-border p-2 disabled:opacity-50"><ChevronLeft size={17} /></button>
+            <span className="text-mf-muted">Page {page} of {pagination.totalPages}</span>
+            <button type="button" aria-label="Next doctor page" disabled={page >= pagination.totalPages} onClick={() => setPage(page + 1)} className="rounded-lg border border-mf-border p-2 disabled:opacity-50"><ChevronRight size={17} /></button>
+          </div>
+        </nav>}
+        </>
       )}
     </section>
   </div>

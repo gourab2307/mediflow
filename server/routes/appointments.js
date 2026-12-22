@@ -2,6 +2,8 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Appointment = require('../models/Appointment');
 const Patient = require('../models/Patient');
+const Doctor = require('../models/Doctor');
+const Department = require('../models/Department');
 const { resolveDoctorForAppointment, DoctorAccessError } = require('../middleware/doctorAuthorization');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { AvailableSlotsError } = require('../doctor/availableSlots');
@@ -172,6 +174,38 @@ router.post(
 );
 
 
+function readListOptions(query) {
+  const allowed = ['page', 'limit', 'search', 'status', 'date', 'doctorId', 'patientId', 'departmentId', 'type', 'sort', 'direction'];
+  if (Object.keys(query).some((key) => !allowed.includes(key)) ||
+      Object.values(query).some((value) => typeof value !== 'string')) return null;
+  const number = (value, fallback, maximum) => {
+    if (value === undefined) return fallback;
+    if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value)) || Number(value) > maximum) return null;
+    return Number(value);
+  };
+  const page = number(query.page, 1, 10000);
+  const limit = number(query.limit, 10, 100);
+  if (!page || !limit || (page - 1) * limit > 100000 ||
+      (query.search !== undefined && (query.search.length > 80 ||
+        Array.from(query.search).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127))) ||
+      (query.status !== undefined && !['Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected'].includes(query.status)) ||
+      (query.type !== undefined && !['In-Person', 'Teleconsultation'].includes(query.type)) ||
+      !['appointmentDate', 'createdAt', 'startTime'].includes(query.sort ?? 'appointmentDate') ||
+      !['asc', 'desc'].includes(query.direction ?? 'desc') ||
+      ['doctorId', 'patientId', 'departmentId'].some((key) => query[key] !== undefined && !mongoose.isObjectIdOrHexString(query[key]))) return null;
+  let day;
+  if (query.date !== undefined) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(query.date)) return null;
+    day = new Date(query.date + 'T00:00:00.000Z');
+    if (Number.isNaN(day.getTime()) || day.toISOString().slice(0, 10) !== query.date) return null;
+  }
+  return { page, limit, search: query.search?.trim() ?? '', status: query.status, type: query.type,
+    day, doctorId: query.doctorId, patientId: query.patientId, departmentId: query.departmentId,
+    sort: query.sort ?? 'appointmentDate', direction: query.direction ?? 'desc' };
+}
+
+const literalSearch = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 // @route   GET /api/appointments
 // @desc    Get appointments based on the logged-in user's role
 // @access  Patient, Doctor, Admin
@@ -184,35 +218,90 @@ router.get(
   resolvePatientForAppointment,
   async (req, res) => {
     try {
-      let filter = {};
+      const options = readListOptions(req.query);
+      if (!options) return res.status(400).json({ success: false, message: 'Invalid appointment list filters or pagination.' });
+      if ((req.user.role === 'patient' && options.patientId) ||
+          (req.user.role === 'doctor' && options.doctorId)) {
+        return res.status(400).json({ success: false, message: 'Account ownership filters cannot be changed.' });
+      }
+      const scope = {};
 
       // Patients can see only their own appointments
       if (req.user.role === 'patient') {
-        filter.patient = req.patientProfile._id;
+        scope.patient = req.patientProfile._id;
       }
 
       // Doctors can see only appointments assigned to them
       if (req.user.role === 'doctor') {
-        filter.doctor = req.doctorProfile._id;
+        scope.doctor = req.doctorProfile._id;
       }
 
       // Admins have no additional filter and can see all appointments
+      const filter = { ...scope };
+      if (options.status) filter.status = options.status;
+      if (options.type) filter.type = options.type;
+      if (options.doctorId) filter.doctor = new mongoose.Types.ObjectId(options.doctorId);
+      if (options.patientId) filter.patient = new mongoose.Types.ObjectId(options.patientId);
+      if (options.departmentId) filter.department = new mongoose.Types.ObjectId(options.departmentId);
+      if (options.day) filter.appointmentDate = { $gte: options.day,
+        $lt: new Date(options.day.getTime() + 86400000) };
       const patientRequest = req.user.role === 'patient';
-      const appointments = await (patientRequest
-        ? Appointment.find(filter).select('_id doctor department appointmentDate startTime endTime type status reason')
-          .populate('doctor', 'name specialization').populate('department', 'name')
-        : Appointment.find(filter).populate('patient', 'name age gender phone')
-          .populate('doctor', 'name specialization').populate('department', 'name'))
-        .sort({ appointmentDate: -1, startTime: -1 });
+      const direction = options.direction === 'asc' ? 1 : -1;
+      const ordering = options.sort === 'appointmentDate'
+        ? { appointmentDate: direction, startTime: direction, _id: direction }
+        : { [options.sort]: direction, _id: direction };
+      const offset = (options.page - 1) * options.limit;
+      const pageRead = options.search ? (async () => {
+        const expression = { $regex: literalSearch(options.search), $options: 'i' };
+        const [result] = await Appointment.aggregate([
+          { $match: filter },
+          { $lookup: { from: Patient.collection.name, localField: 'patient', foreignField: '_id', as: 'patientRecord',
+            pipeline: [{ $project: { name: 1, age: 1, gender: 1, phone: 1 } }] } },
+          { $lookup: { from: Doctor.collection.name, localField: 'doctor', foreignField: '_id', as: 'doctorRecord',
+            pipeline: [{ $project: { name: 1, specialization: 1 } }] } },
+          { $lookup: { from: Department.collection.name, localField: 'department', foreignField: '_id', as: 'departmentRecord',
+            pipeline: [{ $project: { name: 1 } }] } },
+          { $match: { $or: ['patientRecord.name', 'doctorRecord.name', 'departmentRecord.name']
+            .map((field) => ({ [field]: expression })) } },
+          { $facet: { count: [{ $count: 'total' }], data: [
+            { $sort: ordering }, { $skip: offset }, { $limit: options.limit },
+            { $project: { appointmentDate: 1, startTime: 1, endTime: 1, type: 1, status: 1, reason: 1,
+              ...(patientRequest ? {} : { cancellationReason: 1, consultationNotes: 1,
+                patient: { $arrayElemAt: ['$patientRecord', 0] } }),
+              doctor: { $arrayElemAt: ['$doctorRecord', 0] },
+              department: { $arrayElemAt: ['$departmentRecord', 0] } } },
+          ] } },
+        ]).option({ maxTimeMS: 5000 });
+        return { appointments: result?.data ?? [], total: result?.count?.[0]?.total ?? 0 };
+      })() : (async () => {
+        const query = Appointment.find(filter)
+          .select(patientRequest
+            ? '_id doctor department appointmentDate startTime endTime type status reason'
+            : '_id patient doctor department appointmentDate startTime endTime type status reason cancellationReason consultationNotes')
+          .sort(ordering).skip(offset).limit(options.limit);
+        if (!patientRequest) query.populate('patient', 'name age gender phone');
+        query.populate('doctor', 'name specialization').populate('department', 'name');
+        const [appointments, total] = await Promise.all([query.lean(), Appointment.countDocuments(filter)]);
+        return { appointments, total };
+      })();
+      const [{ appointments, total }, statuses] = await Promise.all([
+        pageRead,
+        Appointment.aggregate([{ $match: scope }, { $group: { _id: '$status', count: { $sum: 1 } } }]).option({ maxTimeMS: 5000 }),
+      ]);
+      const summary = { total: 0, Pending: 0, Confirmed: 0, Completed: 0, Cancelled: 0, Rejected: 0 };
+      for (const row of statuses) {
+        summary.total += row.count;
+        if (Object.hasOwn(summary, row._id)) summary[row._id] = row.count;
+      }
 
       return res.status(200).json({
         success: true,
         count: appointments.length,
         data: patientRequest ? appointments.map(patientAppointment) : appointments,
+        pagination: { page: options.page, limit: options.limit, total, totalPages: Math.ceil(total / options.limit) },
+        summary,
       });
-    } catch (error) {
-      console.error('Get appointments error:', error);
-
+    } catch {
       return res.status(500).json({
         success: false,
         message: 'Failed to fetch appointments.',

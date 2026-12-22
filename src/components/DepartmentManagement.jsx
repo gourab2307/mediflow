@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../api/config.js';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Search,
   Plus,
@@ -10,6 +10,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { doctorSelectorChoices } from './doctor/doctorDirectoryQuery.js';
 
 const API_URL = API_BASE_URL + '/api/departments';
 
@@ -24,6 +25,10 @@ export default function DepartmentManagement() {
 
   const [departments, setDepartments] = useState([]);
   const [doctors, setDoctors] = useState([]);
+  const [doctorSearch, setDoctorSearch] = useState('');
+  const [doctorChoiceTotal, setDoctorChoiceTotal] = useState(0);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [selectorRevision, setSelectorRevision] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -33,56 +38,51 @@ export default function DepartmentManagement() {
   const [formData, setFormData] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-  fetchDepartments();
-  fetchDoctors();
-}, []);
-
-const fetchDepartments = async () => {
+const fetchDepartments = useCallback(async () => {
   try {
     setLoading(true);
     setError('');
-
-    const response = await fetch(API_URL, {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
+    const response = await fetch(API_URL, { headers: { Authorization: `Bearer ${token}` } });
     const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Failed to fetch departments');
-    }
-
+    if (!response.ok) throw new Error(data.message || 'Failed to fetch departments');
     setDepartments(data.data || []);
   } catch (err) {
     setError(err.message);
   } finally {
     setLoading(false);
   }
-};
+}, [token]);
 
-const fetchDoctors = async () => {
-  try {
-    const response = await fetch(API_BASE_URL + '/api/doctors', {
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
+useEffect(() => {
+  if (!token) return;
+  let active = true;
+  queueMicrotask(() => { if (active) void fetchDepartments(); });
+  return () => { active = false; };
+}, [token, fetchDepartments]);
 
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.message || 'Failed to fetch doctors');
+useEffect(() => {
+  if (!showForm || !token) return;
+  const controller = new AbortController();
+  const timer = window.setTimeout(async () => {
+    try {
+      const query = new URLSearchParams({ page: '1', limit: '20' });
+      if (doctorSearch.trim()) query.set('search', doctorSearch.trim());
+      const response = await fetch(API_BASE_URL + '/api/doctors/selector?' + query, {
+        headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+      });
+      const result = await response.json();
+      if (!response.ok || !Array.isArray(result.data)) throw new Error(result.message || 'Failed to load doctor choices.');
+      if (!controller.signal.aborted) { setDoctors(result.data); setDoctorChoiceTotal(result.pagination.total); }
+    } catch (err) {
+      if (!controller.signal.aborted) setError(err.message);
     }
+  }, 250);
+  return () => { window.clearTimeout(timer); controller.abort(); };
+}, [showForm, token, doctorSearch, selectorRevision]);
 
-    setDoctors(data.data || []);
-  } catch (err) {
-    setError(err.message);
-  }
-};
 const openAddForm = () => {
+  setDoctorSearch('');
+  setSelectedDoctor(null);
   setEditingDepartment(null);
   setFormData(emptyForm);
   setError('');
@@ -91,6 +91,8 @@ const openAddForm = () => {
 };
 
 const openEditForm = (department) => {
+  setDoctorSearch('');
+  setSelectedDoctor(department.headOfDepartment ?? null);
   setEditingDepartment(department);
 
   setFormData({
@@ -311,7 +313,7 @@ const inputClass =
     <button
       onClick={() => {
         fetchDepartments();
-        fetchDoctors();
+        setSelectorRevision((value) => value + 1);
       }}
       className="flex items-center justify-center gap-2 rounded-xl border border-mf-border px-4 py-3 text-sm font-medium text-mf-text transition hover:bg-mf-soft"
     >
@@ -353,29 +355,30 @@ const inputClass =
       </div>
 
       <div>
+        <label className="mb-2 block text-sm font-medium text-mf-text" htmlFor="department-doctor-search">Find a doctor</label>
+        <input id="department-doctor-search" type="search" maxLength={80} value={doctorSearch}
+          onChange={(event) => setDoctorSearch(event.target.value)} placeholder="Search name or specialization" className={inputClass + ' mb-3'} />
         <label className="mb-2 block text-sm font-medium text-mf-text">
           Head of Department
         </label>
         <select
           value={formData.headOfDepartment}
-          onChange={(e) =>
-            setFormData({
-              ...formData,
-              headOfDepartment: e.target.value,
-            })
-          }
+          onChange={(e) => {
+            setSelectedDoctor(doctors.find((doctor) => doctor._id === e.target.value) ?? selectedDoctor);
+            setFormData({ ...formData, headOfDepartment: e.target.value });
+          }}
           className={inputClass}
         >
           <option value="">Not assigned</option>
 
-          {doctors
-            .filter((doctor) => doctor.isActive !== false)
+          {doctorSelectorChoices(doctors, selectedDoctor, formData.headOfDepartment)
             .map((doctor) => (
               <option key={doctor._id} value={doctor._id}>
                 {doctor.name} — {doctor.specialization}
               </option>
             ))}
         </select>
+        {doctorChoiceTotal > doctors.length && <p className="mt-1 text-xs text-mf-muted">Search to find doctors beyond the first {doctors.length} choices.</p>}
       </div>
 
       <div className="md:col-span-2">

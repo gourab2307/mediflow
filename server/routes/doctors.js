@@ -167,23 +167,110 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
 });
 
 
-// Get all doctors
-router.get('/', protect, authorize('admin'), async (req, res) => {
+function listNumber(value, fallback, maximum) {
+  if (value === undefined) return fallback;
+  if (typeof value !== 'string' || !/^[1-9]\d*$/.test(value) ||
+      !Number.isSafeInteger(Number(value)) || Number(value) > maximum) return null;
+  return Number(value);
+}
+
+function doctorListOptions(query, selector = false) {
+  const allowed = selector ? ['page', 'limit', 'search']
+    : ['page', 'limit', 'search', 'status', 'departmentId', 'sort', 'direction'];
+  if (Object.keys(query).some((key) => !allowed.includes(key)) ||
+      Object.values(query).some((value) => typeof value !== 'string')) return null;
+  const page = listNumber(query.page, 1, 10000);
+  const limit = listNumber(query.limit, selector ? 20 : 10, 100);
+  const search = query.search ?? '';
+  if (!page || !limit || (page - 1) * limit > 100000 || search.length > 80 ||
+      Array.from(search).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) return null;
+  if (!selector && (!['all', 'active', 'inactive'].includes(query.status ?? 'all') ||
+      (query.departmentId && !mongoose.isObjectIdOrHexString(query.departmentId)) ||
+      !['createdAt', 'name', 'experience', 'consultationFee'].includes(query.sort ?? 'createdAt') ||
+      !['asc', 'desc'].includes(query.direction ?? 'desc'))) return null;
+  return { page, limit, search: search.trim(), status: query.status ?? 'all',
+    departmentId: query.departmentId, sort: query.sort ?? 'createdAt', direction: query.direction ?? 'desc' };
+}
+
+const literalSearch = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+router.get('/selector', protect, authorize('admin'), async (req, res) => {
+  const options = doctorListOptions(req.query, true);
+  if (!options) return res.status(400).json({ success: false, message: 'Invalid doctor selector query.' });
   try {
-    const doctors = await Doctor.find()
-      .populate('userId', 'name email role')
-      .populate('department', 'name')
-      .sort({ createdAt: -1 });
+    const filter = { isActive: true };
+    if (options.search) filter.$or = ['name', 'specialization'].map((field) =>
+      ({ [field]: { $regex: literalSearch(options.search), $options: 'i' } }));
+    const [doctors, total] = await Promise.all([
+      Doctor.find(filter).select('_id name specialization').sort({ name: 1, _id: 1 })
+        .skip((options.page - 1) * options.limit).limit(options.limit).lean(),
+      Doctor.countDocuments(filter),
+    ]);
+    return res.json({ success: true, count: doctors.length, data: doctors,
+      pagination: { page: options.page, limit: options.limit, total, totalPages: Math.ceil(total / options.limit) } });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Unable to load doctor choices.' });
+  }
+});
+
+// Get bounded admin doctor pages.
+router.get('/', protect, authorize('admin'), async (req, res) => {
+  const options = doctorListOptions(req.query);
+  if (!options) return res.status(400).json({ success: false, message: 'Invalid doctor list filters or pagination.' });
+  try {
+    const filter = {};
+    if (options.status !== 'all') filter.isActive = options.status === 'active' ? { $ne: false } : false;
+    if (options.departmentId) filter.department = options.departmentId;
+    const direction = options.direction === 'asc' ? 1 : -1;
+    const ordering = { [options.sort]: direction, _id: direction };
+    const offset = (options.page - 1) * options.limit;
+    const pageRead = options.search ? (async () => {
+      const expression = { $regex: literalSearch(options.search), $options: 'i' };
+      const [result] = await Doctor.aggregate([
+        { $match: filter },
+        { $lookup: { from: User.collection.name, localField: 'userId', foreignField: '_id', as: 'account',
+          pipeline: [{ $project: { name: 1, email: 1, role: 1 } }] } },
+        { $lookup: { from: Department.collection.name, localField: 'department', foreignField: '_id', as: 'departmentRecord',
+          pipeline: [{ $project: { name: 1 } }] } },
+        { $match: { $or: ['name', 'specialization', 'qualification', 'phone', 'account.email', 'departmentRecord.name']
+          .map((field) => ({ [field]: expression })) } },
+        { $facet: {
+          count: [{ $count: 'total' }],
+          data: [{ $sort: ordering }, { $skip: offset }, { $limit: options.limit },
+            { $project: { name: 1, specialization: 1, qualification: 1, experience: 1, phone: 1,
+              consultationFee: 1, availabilityStatus: 1, isActive: 1, bio: 1, profileImage: 1,
+              createdAt: 1, updatedAt: 1,
+              userId: { $arrayElemAt: ['$account', 0] }, department: { $arrayElemAt: ['$departmentRecord', 0] } } }],
+        } },
+      ]).option({ maxTimeMS: 5000 });
+      return { doctors: result?.data ?? [], total: result?.count?.[0]?.total ?? 0 };
+    })() : (async () => {
+      const [doctors, total] = await Promise.all([
+        Doctor.find(filter)
+          .select('_id userId name specialization qualification experience phone department consultationFee availabilityStatus isActive bio profileImage createdAt updatedAt')
+          .sort(ordering).skip(offset).limit(options.limit)
+          .populate('userId', 'name email role').populate('department', 'name').lean(),
+        Doctor.countDocuments(filter),
+      ]);
+      return { doctors, total };
+    })();
+    const [{ doctors, total }, active, inactive] = await Promise.all([
+      pageRead,
+      Doctor.countDocuments({ isActive: { $ne: false } }),
+      Doctor.countDocuments({ isActive: false }),
+    ]);
 
     res.status(200).json({
       success: true,
       count: doctors.length,
       data: doctors,
+      pagination: { page: options.page, limit: options.limit, total, totalPages: Math.ceil(total / options.limit) },
+      summary: { total: active + inactive, active, inactive },
     });
-  } catch (error) {
+  } catch {
     res.status(500).json({
       success: false,
-      message: error.message,
+      message: 'Unable to load doctors.',
     });
   }
 });

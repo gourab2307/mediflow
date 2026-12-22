@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '../api/config.js';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Search,
   CalendarDays,
@@ -11,67 +11,113 @@ import {
 } from 'lucide-react';
 
 import { useAuth } from '../context/AuthContext.jsx';
+import { doctorSelectorChoices } from './doctor/doctorDirectoryQuery.js';
+import { appointmentPagePath, isCurrentAppointmentPage, validAppointmentPage } from './appointments/appointmentDirectoryQuery.js';
 
 const API_URL = API_BASE_URL + '/api/appointments';
+const PAGE_SIZE = 10;
 
 function AppointmentManagement() {
   const { token } = useAuth();
 
-  const [appointments, setAppointments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const [list, setList] = useState({ data: null, pagination: null, summary: null, error: '', key: '' });
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [doctorFilter, setDoctorFilter] = useState('All');
   const [departmentFilter, setDepartmentFilter] = useState('All');
   const [dateFilter, setDateFilter] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
-  const appointmentsPerPage = 10;
+  const [revision, setRevision] = useState(0);
+  const [doctorSearch, setDoctorSearch] = useState('');
+  const [doctorChoices, setDoctorChoices] = useState([]);
+  const [selectedDoctor, setSelectedDoctor] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [selectorError, setSelectorError] = useState('');
   const [selectedAppointment, setSelectedAppointment] = useState(null);
-
-  async function fetchAppointments() {
-    setLoading(true);
-    setError('');
-
-    try {
-      const response = await fetch(API_URL, {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(
-          result.message || 'Failed to fetch appointments'
-        );
+  const key = JSON.stringify([currentPage, debouncedSearch, statusFilter, doctorFilter, departmentFilter, dateFilter, revision]);
+  const currentKey = useRef(key);
+  useEffect(() => { currentKey.current = key; }, [key]);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch(API_URL + appointmentPagePath({ page: currentPage, limit: PAGE_SIZE,
+          search: debouncedSearch, status: statusFilter, doctorId: doctorFilter,
+          departmentId: departmentFilter, date: dateFilter }), {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Failed to fetch appointments');
+        if (!validAppointmentPage(result)) throw new Error('The appointment directory response was incomplete.');
+        if (!isCurrentAppointmentPage(controller.signal, key, currentKey.current)) return;
+        if (currentPage > Math.max(1, result.pagination.totalPages)) {
+          setCurrentPage(Math.max(1, result.pagination.totalPages));
+          return;
+        }
+        setList({ data: result.data, pagination: result.pagination, summary: result.summary, error: '', key });
+      } catch (err) {
+        if (!isCurrentAppointmentPage(controller.signal, key, currentKey.current)) return;
+        setList((previous) => previous.key === key ? { ...previous, error: err.message }
+          : { data: null, pagination: null, summary: previous.summary, error: err.message, key });
       }
-
-      setAppointments(result.data || []);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }
+    };
+    void load();
+    return () => controller.abort();
+  }, [token, key, currentPage, debouncedSearch, statusFilter, doctorFilter, departmentFilter, dateFilter]);
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const load = async () => {
+      try {
+        const response = await fetch(API_BASE_URL + '/api/departments', {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.message || 'Failed to load departments.');
+        if (!controller.signal.aborted) { setDepartments(result.data ?? []); setSelectorError(''); }
+      } catch (err) { if (!controller.signal.aborted) setSelectorError(err.message); }
+    };
+    void load();
+    return () => controller.abort();
+  }, [token]);
+  useEffect(() => {
+    if (!token) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const query = new URLSearchParams({ page: '1', limit: '20', status: 'all' });
+        if (doctorSearch.trim()) query.set('search', doctorSearch.trim());
+        const response = await fetch(API_BASE_URL + '/api/doctors?' + query, {
+          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal });
+        const result = await response.json();
+        if (!response.ok || !Array.isArray(result.data)) throw new Error(result.message || 'Failed to load doctor choices.');
+        if (!controller.signal.aborted) { setDoctorChoices(result.data); setSelectorError(''); }
+      } catch (err) { if (!controller.signal.aborted) setSelectorError(err.message); }
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [token, doctorSearch]);
+  const searchPending = search.trim() !== debouncedSearch;
+  const loading = searchPending || list.key !== key;
+  const appointments = !loading ? list.data ?? [] : [];
+  const pagination = !loading ? list.pagination : null;
+  const summary = list.summary;
+  const error = !loading ? list.error : '';
+  const fetchAppointments = () => setRevision((value) => value + 1);
   function clearFilters() {
   setSearch('');
   setStatusFilter('All');
   setDoctorFilter('All');
+  setDoctorSearch('');
+  setSelectedDoctor(null);
   setDepartmentFilter('All');
   setDateFilter('');
-}
-
-  useEffect(() => {
-    if (token) {
-      fetchAppointments();
-    }
-  }, [token]);
-  
-  useEffect(() => {
   setCurrentPage(1);
-}, [search, statusFilter, doctorFilter, departmentFilter, dateFilter]);
+}
 
   async function handleStatusUpdate(appointment, status) {
   let cancellationReason = '';
@@ -114,55 +160,13 @@ function AppointmentManagement() {
       throw new Error(result.message || 'Failed to update appointment');
     }
 
-    await fetchAppointments();
+    fetchAppointments();
   } catch (err) {
-    setError(err.message);
+    setList((previous) => ({ ...previous, error: err.message }));
   }
 }
-  const filteredAppointments = appointments.filter((appointment) => {
-  const query = search.toLowerCase();
-
-  const matchesSearch =
-    appointment.patient?.name?.toLowerCase().includes(query) ||
-    appointment.doctor?.name?.toLowerCase().includes(query) ||
-    appointment.department?.name?.toLowerCase().includes(query);
-
-  const matchesStatus =
-    statusFilter === 'All' || appointment.status === statusFilter;
-
-  const matchesDoctor =
-    doctorFilter === 'All' ||
-    appointment.doctor?._id === doctorFilter;
-
-  const matchesDepartment =
-    departmentFilter === 'All' ||
-    appointment.department?._id === departmentFilter;
-
-  const appointmentDate = new Date(appointment.appointmentDate)
-    .toISOString()
-    .slice(0, 10);
-
-  const matchesDate =
-    !dateFilter || appointmentDate === dateFilter;
-
-  return (
-    matchesSearch &&
-    matchesStatus &&
-    matchesDoctor &&
-    matchesDepartment &&
-    matchesDate
-  );
-});
-const totalPages = Math.ceil(
-  filteredAppointments.length / appointmentsPerPage
-);
-
-const startIndex = (currentPage - 1) * appointmentsPerPage;
-
-const paginatedAppointments = filteredAppointments.slice(
-  startIndex,
-  startIndex + appointmentsPerPage
-);
+  const totalPages = pagination?.totalPages ?? 0;
+  const startIndex = (currentPage - 1) * PAGE_SIZE;
 
   const statusClass = {
     Pending:
@@ -179,9 +183,6 @@ const paginatedAppointments = filteredAppointments.slice(
 
   const inputClass =
     'w-full rounded-xl border border-mf-border bg-mf-surface px-4 py-3 text-sm text-mf-text outline-none transition focus:border-mf-accent';
-
-  const countByStatus = (status) =>
-    appointments.filter((appointment) => appointment.status === status).length;
 
   return (
     <div className="space-y-6">
@@ -203,10 +204,10 @@ const paginatedAppointments = filteredAppointments.slice(
       {/* Statistics */}
       <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: 'Total Appointments', value: appointments.length },
-          { label: 'Pending', value: countByStatus('Pending') },
-          { label: 'Confirmed', value: countByStatus('Confirmed') },
-          { label: 'Completed', value: countByStatus('Completed') },
+          { label: 'Total Appointments', value: summary?.total ?? '—' },
+          { label: 'Pending', value: summary?.Pending ?? '—' },
+          { label: 'Confirmed', value: summary?.Confirmed ?? '—' },
+          { label: 'Completed', value: summary?.Completed ?? '—' },
         ].map((item) => (
           <div
             key={item.label}
@@ -234,7 +235,8 @@ const paginatedAppointments = filteredAppointments.slice(
     <input
       type="text"
       value={search}
-      onChange={(event) => setSearch(event.target.value)}
+      maxLength={80}
+      onChange={(event) => { setSearch(event.target.value); setCurrentPage(1); }}
       placeholder="Search patient, doctor or department..."
       className={`${inputClass} pl-11`}
     />
@@ -243,7 +245,7 @@ const paginatedAppointments = filteredAppointments.slice(
   {/* Status filter */}
   <select
     value={statusFilter}
-    onChange={(event) => setStatusFilter(event.target.value)}
+    onChange={(event) => { setStatusFilter(event.target.value); setCurrentPage(1); }}
     className={`${inputClass} min-w-0`}
   >
     <option value="All">All Statuses</option>
@@ -255,54 +257,42 @@ const paginatedAppointments = filteredAppointments.slice(
   </select>
 
   {/* Doctor filter */}
+  <input type="search" aria-label="Find a doctor to filter appointments" maxLength={80}
+    value={doctorSearch} onChange={(event) => setDoctorSearch(event.target.value)}
+    placeholder="Find a doctor" className={`${inputClass} min-w-0`} />
   <select
+    aria-label="Filter appointments by doctor"
     value={doctorFilter}
-    onChange={(event) => setDoctorFilter(event.target.value)}
+    onChange={(event) => {
+      setDoctorFilter(event.target.value);
+      setSelectedDoctor(doctorChoices.find((doctor) => doctor._id === event.target.value) ?? selectedDoctor);
+      setCurrentPage(1);
+    }}
     className={`${inputClass} min-w-0 xl:col-start-1`}
   >
     <option value="All">All Doctors</option>
 
-    {[...new Map(
-      appointments
-        .filter((appointment) => appointment.doctor?._id)
-        .map((appointment) => [
-          appointment.doctor._id,
-          appointment.doctor.name,
-        ])
-    )].map(([id, name]) => (
-      <option key={id} value={id}>
-        {name}
-      </option>
-    ))}
+    {doctorSelectorChoices(doctorChoices, selectedDoctor, doctorFilter).map((doctor) =>
+      <option key={doctor._id} value={doctor._id}>{doctor.name}</option>)}
   </select>
 
   {/* Department filter */}
   <select
+    aria-label="Filter appointments by department"
     value={departmentFilter}
-    onChange={(event) => setDepartmentFilter(event.target.value)}
+    onChange={(event) => { setDepartmentFilter(event.target.value); setCurrentPage(1); }}
     className={`${inputClass} min-w-0`}
   >
     <option value="All">All Departments</option>
 
-    {[...new Map(
-      appointments
-        .filter((appointment) => appointment.department?._id)
-        .map((appointment) => [
-          appointment.department._id,
-          appointment.department.name,
-        ])
-    )].map(([id, name]) => (
-      <option key={id} value={id}>
-        {name}
-      </option>
-    ))}
+    {departments.map((department) => <option key={department._id} value={department._id}>{department.name}</option>)}
   </select>
 
   {/* Date filter */}
   <input
     type="date"
     value={dateFilter}
-    onChange={(event) => setDateFilter(event.target.value)}
+    onChange={(event) => { setDateFilter(event.target.value); setCurrentPage(1); }}
     className={`${inputClass} min-w-0`}
   />
 
@@ -326,6 +316,7 @@ const paginatedAppointments = filteredAppointments.slice(
 </button>
 
 </section>
+{selectorError && <p role="alert" className="text-sm text-mf-danger">{selectorError}</p>}
 
 
       {/* Appointment table */}
@@ -351,7 +342,7 @@ const paginatedAppointments = filteredAppointments.slice(
               Try again
             </button>
           </div>
-        ) : filteredAppointments.length === 0 ? (
+        ) : appointments.length === 0 ? (
           <div className="p-12 text-center">
             <CalendarDays size={30} className="mx-auto text-mf-muted" />
             <p className="mt-3 font-semibold">
@@ -377,7 +368,7 @@ const paginatedAppointments = filteredAppointments.slice(
               </thead>
 
               <tbody className="divide-y divide-mf-border">
-                {paginatedAppointments.map((appointment) => (
+                {appointments.map((appointment) => (
                   <tr
                     key={appointment._id}
                     className="transition hover:bg-mf-soft"
@@ -484,13 +475,10 @@ const paginatedAppointments = filteredAppointments.slice(
         )}
       </section>
       {/* Pagination */}
-{!loading && !error && filteredAppointments.length > 0 && (
+{!loading && !error && appointments.length > 0 && (
   <div className="flex flex-col gap-3 rounded-2xl border border-mf-border bg-mf-surface p-4 sm:flex-row sm:items-center sm:justify-between">
     <p className="text-sm text-mf-muted">
-      Showing {startIndex + 1}–{Math.min(
-        startIndex + appointmentsPerPage,
-        filteredAppointments.length
-      )} of {filteredAppointments.length} appointments
+      Showing {startIndex + 1}–{Math.min(startIndex + PAGE_SIZE, pagination.total)} of {pagination.total} appointments
     </p>
 
     <div className="flex items-center gap-3">

@@ -158,9 +158,21 @@ app.post('/api/patients', protect, authorize('admin'), async (req, res) => {
 
 app.get('/api/patients', protect, authorize('admin'), async (req, res) => {
   try {
-    const { status = 'active', ...otherParams } = req.query;
-    if (Object.keys(otherParams).length || !['active', 'archived', 'all'].includes(status)) {
-      throw new PatientRequestError(400, 'Use status=active, status=archived or status=all.');
+    const allowed = ['status', 'page', 'limit', 'search', 'gender', 'sort', 'direction'];
+    if (Object.keys(req.query).some((key) => !allowed.includes(key)) ||
+        Object.values(req.query).some((value) => typeof value !== 'string')) {
+      throw new PatientRequestError(400, 'Unsupported patient list query parameters.');
+    }
+    const { status = 'active', page = '1', limit = '10', search = '', gender = '',
+      sort = 'createdAt', direction = 'desc' } = req.query;
+    if (!['active', 'archived', 'all'].includes(status) ||
+        (gender && !['Male', 'Female', 'Other'].includes(gender)) ||
+        !['createdAt', 'name', 'age', 'gender'].includes(sort) || !['asc', 'desc'].includes(direction) ||
+        !/^[1-9]\d*$/.test(page) || !/^[1-9]\d*$/.test(limit) ||
+        !Number.isSafeInteger(Number(page)) || !Number.isSafeInteger(Number(limit)) ||
+        Number(limit) > 100 || (Number(page) - 1) * Number(limit) > 100000 ||
+        search.length > 80 || Array.from(search).some((character) => character.charCodeAt(0) < 32 || character.charCodeAt(0) === 127)) {
+      throw new PatientRequestError(400, 'Invalid patient list filters or pagination.');
     }
     // Legacy patients without isArchived are active.
     const filters = {
@@ -168,12 +180,29 @@ app.get('/api/patients', protect, authorize('admin'), async (req, res) => {
       archived: { isArchived: true },
       all: {},
     };
-    const patients = await Patient.find(filters[status]);
+    const filter = { ...filters[status] };
+    if (gender) filter.gender = gender;
+    if (search.trim()) {
+      const literal = search.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      filter.$or = ['name', 'phone', 'gender'].map((field) => ({ [field]: { $regex: literal, $options: 'i' } }));
+    }
+    const pageNumber = Number(page);
+    const pageSize = Number(limit);
+    const ordering = { [sort]: direction === 'asc' ? 1 : -1, _id: direction === 'asc' ? 1 : -1 };
+    const [patients, total, active, archived] = await Promise.all([
+      Patient.find(filter).select('_id name age gender phone isArchived createdAt updatedAt')
+        .sort(ordering).skip((pageNumber - 1) * pageSize).limit(pageSize).lean(),
+      Patient.countDocuments(filter),
+      Patient.countDocuments(filters.active),
+      Patient.countDocuments(filters.archived),
+    ]);
 
     res.status(200).json({
       success: true,
       count: patients.length,
       data: patients,
+      pagination: { page: pageNumber, limit: pageSize, total, totalPages: Math.ceil(total / pageSize) },
+      summary: { total: active + archived, active, archived },
     });
   } catch (error) {
     return sendPatientError(res, error);

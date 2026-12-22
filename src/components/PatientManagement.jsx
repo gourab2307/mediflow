@@ -1,5 +1,5 @@
 import { API_BASE_URL } from '../api/config.js';
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useIsPresent, useReducedMotion } from 'motion/react';
 import {
   Archive, ArchiveRestore, CheckCircle2, ChevronLeft, ChevronRight, CircleAlert,
@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
+import { isCurrentPatientPage, patientPagePath, validPatientPage } from './patient/patientDirectoryQuery.js';
 
 const API_URL = API_BASE_URL + '/api/patients';
 const PAGE_SIZE = 10;
@@ -50,7 +51,7 @@ async function patientRequest(token, path, { method = 'GET', body, signal } = {}
   });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.success) throw new PatientApiError(response.status, result);
-  return result.data;
+  return method === 'GET' ? result : result.data;
 }
 
 function Skeleton({ className }) {
@@ -214,7 +215,7 @@ function RowAction({ label, icon: Icon, patient, onClick }) {
 }
 
 function Pagination({ page, totalPages, total, onChange }) {
-  const first = (page - 1) * PAGE_SIZE + 1;
+  const first = total ? (page - 1) * PAGE_SIZE + 1 : 0;
   const last = Math.min(first + PAGE_SIZE - 1, total);
   return (
     <nav aria-label="Patient pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-mf-border px-4 py-3 @lg:px-5">
@@ -226,7 +227,7 @@ function Pagination({ page, totalPages, total, onChange }) {
           <ChevronLeft size={17} aria-hidden="true" />
         </button>
         <span className="px-1 text-xs whitespace-nowrap text-mf-muted tabular-nums">Page {number.format(page)} of {number.format(totalPages)}</span>
-        <button type="button" title="Next page" aria-label="Next page" disabled={page === totalPages} onClick={() => onChange(page + 1)} className={iconButton + ' border border-mf-border'}>
+        <button type="button" title="Next page" aria-label="Next page" disabled={page >= totalPages} onClick={() => onChange(page + 1)} className={iconButton + ' border border-mf-border'}>
           <ChevronRight size={17} aria-hidden="true" />
         </button>
       </div>
@@ -395,15 +396,24 @@ function PatientDirectory({ token, logout }) {
   const listRequest = useRef(null);
   const mutation = useRef(null);
   const [revision, setRevision] = useState(0);
-  const [list, setList] = useState({ rows: null, error: '', revision: -1 });
+  const [list, setList] = useState({ rows: null, pagination: null, summary: null, error: '', key: '' });
   const [tab, setTab] = useState('active');
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
   const [gender, setGender] = useState('');
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState('');
   const [toast, setToast] = useState(null);
+  const key = JSON.stringify([tab, gender, debouncedSearch, page, revision]);
+  const currentKey = useRef(key);
+  useEffect(() => { currentKey.current = key; }, [key]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
 
   useEffect(() => {
     if (!token) return;
@@ -413,24 +423,31 @@ function PatientDirectory({ token, logout }) {
 
     async function load() {
       try {
-        const rows = await patientRequest(token, '?status=all', { signal });
-        if (!Array.isArray(rows)) throw new Error('The patient directory response was incomplete.');
-        if (!signal.aborted) setList({ rows, error: '', revision });
+        const result = await patientRequest(token, patientPagePath({ status: tab, page, limit: PAGE_SIZE,
+          search: debouncedSearch, gender }), { signal });
+        if (!validPatientPage(result)) throw new Error('The patient directory response was incomplete.');
+        if (!isCurrentPatientPage(signal, key, currentKey.current)) return;
+        if (result.pagination.totalPages && page > result.pagination.totalPages) {
+          setPage(result.pagination.totalPages);
+          return;
+        }
+        setList({ rows: result.data, pagination: result.pagination, summary: result.summary, error: '', key });
       } catch (error) {
-        if (signal.aborted) return;
+        if (!isCurrentPatientPage(signal, key, currentKey.current)) return;
         if (error.status === 401) {
           logout();
           return;
         }
         const message = error instanceof PatientApiError ? error.message : 'Could not load patient records. Please try again.';
-        setList((previous) => ({ ...previous, error: message, revision }));
+        setList((previous) => previous.key === key ? { ...previous, error: message }
+          : { rows: null, pagination: null, summary: previous.summary, error: message, key });
         setToast({ error: true, message });
       }
     }
 
     load();
     return () => controller.abort();
-  }, [logout, revision, token]);
+  }, [logout, token, tab, page, gender, debouncedSearch, revision, key]);
 
   useEffect(() => () => mutation.current?.abort(), []);
   useEffect(() => {
@@ -439,22 +456,12 @@ function PatientDirectory({ token, logout }) {
     return () => window.clearTimeout(timer);
   }, [toast]);
 
-  const active = useMemo(() => list.rows?.filter((patient) => patient.isArchived !== true), [list.rows]);
-  const archived = useMemo(() => list.rows?.filter((patient) => patient.isArchived === true), [list.rows]);
-  const counts = active && archived ? { total: list.rows.length, active: active.length, archived: archived.length } : null;
-  const tabRows = tab === 'active' ? active : archived;
-  const filtered = useMemo(() => {
-    const query = search.trim().toLocaleLowerCase();
-    return (tabRows ?? []).filter((patient) => (
-      (!gender || patient.gender === gender) &&
-      (!query || [patient.name, patient.phone, patient.gender].some((value) => value?.toLocaleLowerCase().includes(query)))
-    )).sort((left, right) => (right.createdAt ?? '').localeCompare(left.createdAt ?? ''));
-  }, [gender, search, tabRows]);
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const visible = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
+  const counts = list.summary;
+  const searchPending = search.trim() !== debouncedSearch;
+  const visible = list.key === key && !searchPending ? list.rows ?? [] : [];
+  const pagination = list.key === key && !searchPending ? list.pagination : null;
   const hasFilters = Boolean(search.trim() || gender);
-  const loading = list.revision !== revision;
+  const loading = searchPending || list.key !== key;
   const listError = loading ? '' : list.error;
 
   function refresh() {
@@ -497,23 +504,13 @@ function PatientDirectory({ token, logout }) {
       : '/' + patient._id + (action === 'reactivate' ? '/reactivate' : '');
     const method = { add: 'POST', edit: 'PUT', archive: 'DELETE', reactivate: 'PATCH' }[action];
     try {
-      const updated = await patientRequest(token, path, { method, body, signal: controller.signal });
+      await patientRequest(token, path, { method, body, signal: controller.signal });
       if (controller.signal.aborted) return;
-      refresh();
-      if (updated?._id) {
-        setList((previous) => {
-          if (!previous.rows) return previous;
-          const exists = previous.rows.some((record) => record._id === updated._id);
-          return {
-            ...previous,
-            rows: exists ? previous.rows.map((record) => record._id === updated._id ? updated : record) : [updated, ...previous.rows],
-          };
-        });
-      }
       if (action === 'add') {
         setTab('active');
         resetFilters();
       }
+      refresh();
       setDialog(null);
       setToast({ message: {
         add: 'Patient registered.', edit: 'Patient details updated.',
@@ -578,7 +575,7 @@ function PatientDirectory({ token, logout }) {
                 <Search size={17} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-mf-muted" aria-hidden="true" />
                 <input
                   type="search" placeholder="Search by name, phone or gender" value={search}
-                  onChange={(event) => { setSearch(event.target.value); setPage(1); }}
+                  maxLength={80} onChange={(event) => { setSearch(event.target.value); setPage(1); }}
                   className={control + ' pl-9'}
                 />
               </label>
@@ -606,7 +603,7 @@ function PatientDirectory({ token, logout }) {
               transition={{ duration: reducedMotion ? 0 : 0.25, ease: 'easeOut' }}
               className="border-t border-mf-border"
             >
-              {!list.rows && loading ? (
+              {loading ? (
                 <div role="status" className="divide-y divide-mf-border">
                   <span className="sr-only">Loading patient records</span>
                   {Array.from({ length: 5 }, (_, index) => (
@@ -631,7 +628,7 @@ function PatientDirectory({ token, logout }) {
               ) : (
                 <>
                   <PatientTable patients={visible} onAction={openDialog} />
-                  <Pagination page={currentPage} totalPages={totalPages} total={filtered.length} onChange={setPage} />
+                  <Pagination page={pagination.page} totalPages={pagination.totalPages} total={pagination.total} onChange={setPage} />
                 </>
               )}
             </motion.div>
