@@ -1,5 +1,11 @@
 # MediFlow deployment configuration
 
+Pagination index rollout and the measured local query plans are documented in
+[server/test/pagination-index-verification.md](server/test/pagination-index-verification.md).
+Production startup does not disable Mongoose `autoIndex`, so coordinate index
+creation and verification before deploying new schema declarations; do not use
+`syncIndexes()` or assume that an environment variable disables automatic builds.
+
 ## Local development
 
 Run Vite and the backend as usual. Without `VITE_API_BASE_URL`, Vite development uses `http://localhost:5001`. Without `CORS_ORIGINS`, non-production backend configuration allows `http://localhost:5173`. The backend uses port 5001 unless `PORT` is supplied. Copy the example files to local `.env` files and supply your own secrets; never commit real values.

@@ -60,4 +60,6 @@ const patientSchema = new mongoose.Schema(
   }
 );
 
+patientSchema.index({ createdAt: -1, _id: -1 });
+
 module.exports = mongoose.model('Patient', patientSchema);

@@ -196,6 +196,11 @@ production cardinalities.
 
 ## Deployment and index policy
 
+This section records the earlier Step 6G state. Phase 7C.3 subsequently added
+three pagination schema indexes; their separate local measurements and controlled
+rollout requirements are in
+[pagination-index-verification.md](../test/pagination-index-verification.md).
+
 Production startup calls mongoose.connect without an autoIndex/autoCreate override.
 The installed defaults report autoIndex=true and autoCreate=true. New schema index
 declarations could therefore start automatic builds on the next live startup.

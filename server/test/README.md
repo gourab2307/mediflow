@@ -198,6 +198,34 @@ snapshot consistency, actual MongoDB maxTimeMS cancellation and ended sessions a
 client disconnect. The read-only stress pipeline exists only in its test fixture
 and uses a one-millisecond execution cap; production limits are unchanged.
 
+## Pagination index benchmark (Phase 7C.3B)
+
+With the dedicated local replica set described above running, explicitly enable
+the benchmark from the repository root:
+
+```sh
+MEDIFLOW_RUN_MONGO_INTEGRATION=1 MEDIFLOW_RUN_INDEX_BENCHMARK=1 \
+  node --test server/test/index-pagination.performance.test.js \
+  > /tmp/mediflow-index-benchmark-output.txt 2>&1
+```
+
+The benchmark uses the guarded random `mediflow_integration_...` database, creates
+synthetic 1,000/100/5,000 and 10,000/500/50,000 patient/doctor/appointment
+datasets, and prints one `INDEX_BENCHMARK_RESULT` JSON line per size. Set
+`MEDIFLOW_INDEX_BENCH_SCENARIO=medium` to measure only the medium dataset. The
+guarded harness creates schema indexes, then the benchmark temporarily removes
+only the three selected indexes in its disposable database to reproduce the
+original baseline. For each of five candidates it compares unhinted list and
+count plans on the same data, checks returned records and counts, records index
+storage, and drops the candidate.
+The integration harness drops the entire benchmark database at test completion.
+Without both environment flags the benchmark skips. The benchmark measures direct
+database page and count queries; it does not measure HTTP, populate, search joins,
+summary aggregations or full endpoint latency. Do not treat these results as
+production performance measurements or change schema indexes without reviewing
+the recorded plans. See [pagination-index-verification.md](pagination-index-verification.md)
+for actual findings and controlled deployment guidance.
+
 ## CSV and PDF report exports (Steps 6J.1–6J.2)
 
 Run the focused isolated tests with
