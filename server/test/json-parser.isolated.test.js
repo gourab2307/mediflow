@@ -99,11 +99,13 @@ test('JSON parsing through the MediFlow Express application', async (t) => {
     for (const options of [{ body: '{"name":' }, { body: gzipSync('{"name":'), encoding: 'gzip' }]) {
       const response = await request(options);
       assert.equal(response.status, 400);
-      assert.match(response.contentType, /^text\/html/);
+      assert.match(response.contentType, /^application\/json/);
+      assert.deepEqual(response.body, { success: false, message: 'Provide a valid JSON request body.' });
     }
     const unsupported = await request({ encoding: 'unknown-encoding' });
     assert.equal(unsupported.status, 415);
-    assert.match(unsupported.contentType, /^text\/html/);
+    assert.match(unsupported.contentType, /^application\/json/);
+    assert.deepEqual(unsupported.body, { success: false, message: 'Request encoding is not supported.' });
     assert.equal(create.mock.callCount(), supportedEncodings.length);
   });
 
@@ -114,6 +116,8 @@ test('JSON parsing through the MediFlow Express application', async (t) => {
     for (const options of [{ body: large }, { body: compressed, encoding: 'gzip' }]) {
       const response = await request(options);
       assert.equal(response.status, 413);
+      assert.match(response.contentType, /^application\/json/);
+      assert.deepEqual(response.body, { success: false, message: 'Request body is too large.' });
     }
     assert.equal(create.mock.callCount(), supportedEncodings.length);
   });

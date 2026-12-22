@@ -11,6 +11,7 @@ const { canTransition, transitionAppointment, AppointmentStatusConflictError } =
 const { bookAppointment, AppointmentBookingError } = require('../appointments/bookAppointment');
 const { resolveActivePatient } = require('../middleware/patientAuthorization');
 const { patientAppointment } = require('../appointments/patientSerializer');
+const { logFailure } = require('../middleware/operationalErrors');
 
 const router = express.Router();
 
@@ -463,7 +464,7 @@ await updatedAppointment.populate([
       if (error instanceof DoctorAccessError) {
         return res.status(403).json({ success: false, message: error.message });
       }
-      console.error('Update appointment status error:', error);
+      logFailure(req, res, 'appointment_status_failed', 'unexpected', 500);
 
       return res.status(500).json({
         success: false,

@@ -5,6 +5,7 @@ const Department = require('../models/Department');
 const Doctor = require('../models/Doctor');
 const { protect, authorize } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
+const { sendClassifiedError } = require('../middleware/operationalErrors');
 
 const router = express.Router();
 
@@ -32,12 +33,8 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
       data: department,
     });
   } catch (error) {
-    res.status(error.code === 11000 ? 409 : 400).json({
-      success: false,
-      message:
-        error.code === 11000
-          ? 'Department already exists'
-          : error.message,
+    return sendClassifiedError(req, res, error, 'department_create_failed', {
+      fallback: 'Unable to create department.', duplicateMessage: 'Department already exists',
     });
   }
 });
@@ -55,10 +52,7 @@ router.get('/', protect, async (req, res) => {
       data: departments,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendClassifiedError(req, res, error, 'department_list_failed', { fallback: 'Unable to load departments.' });
   }
 });
 // Update department details
@@ -140,12 +134,8 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
       data: department,
     });
   } catch (error) {
-    return res.status(error.code === 11000 ? 409 : 400).json({
-      success: false,
-      message:
-        error.code === 11000
-          ? 'Department already exists.'
-          : error.message,
+    return sendClassifiedError(req, res, error, 'department_update_failed', {
+      fallback: 'Unable to update department.', duplicateMessage: 'Department already exists.',
     });
   }
 });
@@ -202,10 +192,7 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
       data: updated,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendClassifiedError(req, res, error, 'department_deactivate_failed', { fallback: 'Unable to deactivate department.' });
   }
 });
 // Reactivate a department
@@ -248,10 +235,7 @@ router.patch('/:id/reactivate', protect, authorize('admin'), async (req, res) =>
       data: updated,
     });
   } catch (error) {
-    return res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendClassifiedError(req, res, error, 'department_reactivate_failed', { fallback: 'Unable to reactivate department.' });
   }
 });
 

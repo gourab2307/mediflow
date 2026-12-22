@@ -6,6 +6,7 @@ import ThemeToggle from '../components/ThemeToggle.jsx';
 import PatientSidebar from '../components/patient/PatientSidebar.jsx';
 import { canLeavePatientModule } from '../components/patient/patientNavigation.js';
 import { bookingIntent } from '../components/public/bookingIntent.js';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 
 const PatientModulePlaceholder = lazy(() => import('../components/patient/PatientModulePlaceholder.jsx'));
 const PatientOverview = lazy(() => import('../components/patient/PatientOverview.jsx'));
@@ -111,6 +112,7 @@ export default function PatientDashboard() {
         <div className="flex shrink-0 items-center gap-2"><ThemeToggle /><span className="hidden items-center gap-2 rounded-xl bg-mf-accent-soft px-3 py-2 text-xs font-semibold text-mf-accent sm:flex"><UserRound size={17} aria-hidden="true" /><span className="max-w-36 truncate">{user?.name || 'Patient'}</span></span></div>
       </header>
       <main className="mx-auto max-w-[1500px] min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <ErrorBoundary key={activePage} onNavigate={() => selectPage('Overview')}>
         <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-6 text-sm text-mf-muted">Loading {activePage.toLowerCase()}…</p>}>
           {activePage === 'Overview' ? <PatientOverview token={token} user={user} onNavigate={selectPage}
             onLogout={handleSessionExpired} />
@@ -131,6 +133,7 @@ export default function PatientDashboard() {
               registerUnsavedGuard={registerUnsavedGuard} onLogout={handleSessionExpired} />
             : <PatientModulePlaceholder page={activePage} registerUnsavedGuard={registerUnsavedGuard} />}
         </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   </div>;

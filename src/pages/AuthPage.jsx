@@ -1,7 +1,7 @@
-import { API_BASE_URL } from '../api/config.js';
+import { AuthRequestError, submitAuth } from '../api/authRequest.js';
 import MediFlowBrand from '../components/MediFlowBrand.jsx';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { bookingIntent, patientBookingPath } from '../components/public/bookingIntent.js';
@@ -20,6 +20,9 @@ function AuthPage() {
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [loading, setLoading] = useState(false);
+  const request = useRef(null);
+  const attempt = useRef(0);
+  useEffect(() => () => { attempt.current += 1; request.current?.abort(); }, []);
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -27,13 +30,19 @@ function AuthPage() {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    const id = ++attempt.current;
+    request.current?.abort();
+    request.current = null;
     if (!isLogin && (Array.from(password).length < 8 || new TextEncoder().encode(password).length > 72)) {
+      setLoading(false);
       setError('Use a password of at least 8 characters and at most 72 UTF-8 bytes.'); return;
     }
-    if (!isLogin && !normalizeIndianMobile(phone)) { setError(INDIAN_MOBILE_HELP); return; }
+    if (!isLogin && !normalizeIndianMobile(phone)) { setLoading(false); setError(INDIAN_MOBILE_HELP); return; }
     setError('');
     setMessage('');
     setLoading(true);
+    const controller = new AbortController();
+    request.current = controller;
 
     try {
       const endpoint = isLogin ? 'login' : 'register';
@@ -49,22 +58,8 @@ function AuthPage() {
           phone: normalizeIndianMobile(phone),
          };
 
-      const response = await fetch(
-        `${API_BASE_URL}/api/auth/${endpoint}`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(body),
-        }
-      );
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.message || 'Something went wrong.');
-      }
+      const result = await submitAuth(endpoint, body, controller.signal);
+      if (controller.signal.aborted || attempt.current !== id) return;
 
       if (isLogin) {
         const { token, user } = result.data;
@@ -85,9 +80,9 @@ function AuthPage() {
         setMessage('Account created successfully! Please log in.');
       }
     } catch (err) {
-      setError(err.message || 'Unable to connect to the server.');
+      if (!controller.signal.aborted && attempt.current === id) setError(err instanceof AuthRequestError ? err.message : 'Unable to complete authentication. Please try again.');
     } finally {
-      setLoading(false);
+      if (attempt.current === id) { request.current = null; setLoading(false); }
     }
   }
 
@@ -256,6 +251,10 @@ function AuthPage() {
           <button
             type="button"
             onClick={() => {
+              attempt.current += 1;
+              request.current?.abort();
+              request.current = null;
+              setLoading(false);
               setIsLogin(!isLogin);
               setError('');
               setMessage('');

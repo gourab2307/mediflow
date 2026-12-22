@@ -24,6 +24,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import DashboardOverview from '../components/dashboard/DashboardOverview.jsx';
 import AdminTopbarTools from '../components/dashboard/AdminTopbarTools.jsx';
 import { useDashboardData } from '../components/dashboard/useDashboardData.js';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 
 const PatientManagement = lazy(() => import('../components/PatientManagement.jsx'));
 const DoctorManagement = lazy(() => import('../components/DoctorManagement.jsx'));
@@ -298,7 +299,7 @@ function AdminDashboard() {
 
         {/* Dashboard content */}
         <main className="mx-auto max-w-[1600px] min-w-0 space-y-6 px-4 py-5 @lg:space-y-8 @lg:p-6 @3xl:p-8">
-
+          <ErrorBoundary key={activePage} onNavigate={() => navigatePage('Overview')}>
           {activePage === 'Overview' ? (
             <DashboardOverview user={user} onNavigate={navigatePage} dashboard={dashboard} />
           ) : activePage === 'Patients' ? (
@@ -338,6 +339,8 @@ function AdminDashboard() {
     <SettingsManagement registerGuard={registerSettingsGuard} />
   </Suspense>
 ) : null}
+
+          </ErrorBoundary>
 
         </main>
       </div>

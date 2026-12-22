@@ -1,6 +1,7 @@
 
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { logFailure } = require('./operationalErrors');
 
 function getPatientTokenVersion(user) {
   const { patientTokenVersion = 0 } = user;
@@ -37,9 +38,20 @@ async function protect(req, res, next) {
 
     const token = authHeader.split(' ')[1];
 
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    let decoded;
+    try {
+      decoded = jwt.verify(token, process.env.JWT_SECRET);
+    } catch {
+      return res.status(401).json({ success: false, message: 'Invalid or expired authentication token.' });
+    }
 
-    const user = await User.findById(decoded.sub);
+    let user;
+    try {
+      user = await User.findById(decoded.sub);
+    } catch {
+      logFailure(req, res, 'authentication_lookup_failed', 'database_unavailable', 503);
+      return res.status(503).json({ success: false, message: 'Authentication is temporarily unavailable. Please try again.' });
+    }
 
     if (!user) {
       return res.status(401).json({

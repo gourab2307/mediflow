@@ -26,11 +26,14 @@ const aiRoutes = require('./routes/ai');
 const { recordMutation } = require('./activity/recordMutation');
 const { normalizeIndianMobile } = require('./validation/indianMobile');
 const { protect, authorize } = require('./middleware/authMiddleware');
+const { trackRequest, apiNotFound, apiErrorHandler } = require('./middleware/operationalErrors');
+const { createShutdown, logShutdown } = require('./lifecycle/shutdown');
 
 const app = express();
 
 const allowedOrigins = corsOrigins();
-app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)) }));
+app.use(trackRequest);
+app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)), exposedHeaders: ['X-Request-ID'] }));
 // Billing and inventory apply smaller JSON limits before the general parser.
 app.use('/api/billing', billingRoutes);
 app.use('/api/inventory', inventoryRoutes);
@@ -346,6 +349,8 @@ app.patch('/api/patients/:id/reactivate', protect, authorize('admin'), (req, res
   return changePatientArchiveState(req, res, false);
 });
 
+app.use('/api', apiNotFound);
+app.use(apiErrorHandler);
 
 // Connect to MongoDB before starting the server
 async function startServer() {
@@ -355,9 +360,13 @@ async function startServer() {
 
     console.log('MongoDB connected successfully!');
 
-    app.listen(port, () => {
+    const server = app.listen(port, () => {
       console.log(`MediFlow server listening on port ${port}`);
     });
+    const shutdown = createShutdown({ server, disconnect: () => mongoose.disconnect(),
+      exit: (code) => process.exit(code), log: logShutdown });
+    process.on('SIGTERM', shutdown);
+    process.on('SIGINT', shutdown);
   } catch {
     console.error('MediFlow server startup failed. Check backend configuration and database availability.');
     process.exit(1);

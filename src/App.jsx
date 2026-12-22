@@ -1,9 +1,10 @@
 
 import { lazy, Suspense } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 
 import ProtectedRoute from './components/ProtectedRoute.jsx';
 import { ConciergeProvider } from './components/ai/ConciergeContext.jsx';
+import ErrorBoundary from './components/ErrorBoundary.jsx';
 
 const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
 const PublicDoctorsPage = lazy(() => import('./pages/PublicDoctorsPage.jsx'));
@@ -14,10 +15,9 @@ const PatientDashboard = lazy(() => import('./pages/PatientDashboard.jsx'));
 const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard.jsx'));
 const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
 
-function App() {
-  return (
-    <BrowserRouter>
-      <ConciergeProvider>
+function RouteContent() {
+  const location = useLocation();
+  return <ErrorBoundary key={location.pathname}>
       <Suspense fallback={<div role="status" className="theme-colors flex min-h-screen items-center justify-center bg-mf-page px-4 text-sm text-mf-muted">Loading MediFlow…</div>}>
       <Routes>
         {/* Public routes */}
@@ -52,6 +52,14 @@ function App() {
         </Route>
       </Routes>
       </Suspense>
+    </ErrorBoundary>;
+}
+
+function App() {
+  return (
+    <BrowserRouter>
+      <ConciergeProvider>
+        <RouteContent />
       </ConciergeProvider>
     </BrowserRouter>
   );

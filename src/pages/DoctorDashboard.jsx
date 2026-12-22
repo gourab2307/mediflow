@@ -4,6 +4,7 @@ import { Menu, PanelLeftOpen, Stethoscope } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import ThemeToggle from '../components/ThemeToggle.jsx';
 import DoctorSidebar from '../components/doctor/DoctorSidebar.jsx';
+import ErrorBoundary from '../components/ErrorBoundary.jsx';
 
 const DoctorModulePlaceholder = lazy(() => import('../components/doctor/DoctorModulePlaceholder.jsx'));
 const DoctorOverview = lazy(() => import('../components/doctor/DoctorOverview.jsx'));
@@ -108,6 +109,7 @@ export default function DoctorDashboard() {
         {activePage !== 'Overview' && activePage !== 'Appointments' && activePage !== 'My Patients' && activePage !== 'Consultations' && activePage !== 'Availability' && activePage !== 'Settings' && <div className="mb-6"><p className="text-xs font-bold uppercase tracking-[0.16em] text-mf-accent">MediFlow clinical workspace</p>
           <h2 className="mt-1 text-2xl font-bold tracking-tight sm:text-3xl">{activePage}</h2>
           <p className="mt-2 text-sm text-mf-muted">This module is being prepared.</p></div>}
+        <ErrorBoundary key={activePage + ':' + (consultationAppointmentId ?? '')} onNavigate={() => selectPage('Overview')}>
         <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-6 text-sm text-mf-muted">Loading {activePage.toLowerCase()}…</p>}>
           {activePage === 'Overview' ? <DoctorOverview token={token} user={user} onNavigate={selectPage} onLogout={handleSessionExpired} />
             : activePage === 'Appointments' ? <DoctorAppointments token={token} onNavigate={selectPage} onLogout={handleSessionExpired} />
@@ -117,6 +119,7 @@ export default function DoctorDashboard() {
             : activePage === 'Settings' ? <DoctorSettings token={token} registerUnsavedGuard={registerUnsavedGuard} onLogout={handleSessionExpired} />
             : <DoctorModulePlaceholder page={activePage} registerUnsavedGuard={registerUnsavedGuard} />}
         </Suspense>
+        </ErrorBoundary>
       </main>
     </div>
   </div>;

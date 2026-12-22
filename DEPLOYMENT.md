@@ -20,6 +20,18 @@ Set `MONGODB_URI` and `JWT_SECRET`. Set `CORS_ORIGINS` to a comma-separated list
 
 Configure `trust proxy` only after verifying the hosting provider's proxy chain and which proxy sets `X-Forwarded-For`. The AI rate limiter uses `req.ip`; an incorrect setting can collapse all users to one IP or let clients spoof addresses. Do not enable it blindly.
 
+### Request tracking and operational errors
+
+Every response receives a server-generated `X-Request-ID`; approved browser origins can read it through CORS. Ignore client-supplied request IDs. Use this ID to correlate a reported failure with server logs. Operational error logs are JSON records with a fixed event name, category, status, method and duration; they exclude URLs, bodies, tokens and raw exception objects. Hospital activity records are separate business audit data and retain their existing transaction behaviour. Unexpected API errors and unknown `/api` routes return safe JSON. Keep production log access restricted and avoid adding raw request or exception fields when forwarding logs to a hosting provider.
+
+Malformed JSON returns 400, oversized general JSON returns 413, and unknown API paths return 404 in the `{ success: false, message }` shape. Specialized AI, billing and inventory handlers retain their own limits and messages. Invalid JWTs still return 401; a temporary authentication database lookup failure returns 503, so the browser should retain its valid local session and allow a later retry. Department and doctor routes use generic responses for unexpected failures rather than returning database exception text.
+
+### Graceful shutdown
+
+On SIGTERM or SIGINT, the process stops accepting HTTP connections, waits for active HTTP requests to finish, then disconnects Mongoose. The default deadline is **10 seconds** (`server/lifecycle/shutdown.js`). Repeated signals reuse the same shutdown operation. A failed close exits with an error status; when the deadline expires, the server closes remaining HTTP connections and terminates with an error status even if database close is stalled. The deadline does not guarantee completion of database transactions, provider work or external billing before forced exit. Configure the hosting provider's termination grace period to exceed this deadline, and check for interrupted operations using existing idempotency and audit workflows.
+
+Before public deployment, verify safe 400/404/500/503 responses and request-ID correlation through the actual proxy, simulate a terminated instance with an in-flight request, confirm CORS exposes the ID only to approved origins, and check that log forwarding does not add sensitive fields. Browser lazy-import failure recovery and live database/provider outages have not been exercised in this offline phase.
+
 ## Authentication request limits
 
 Login allows 30 requests per IP per 15 minutes, with a separate limit of five failed password attempts per normalized account identifier and IP pair per 15 minutes. Registration allows five requests per IP per 60 minutes. Exceeded limits return HTTP 429 with `Retry-After`. A successful login clears that account-and-IP failure count but not the login IP count. Concurrent checks for the same account-and-IP pair are serialized by rejecting an additional in-flight attempt. Account identifiers are stored only as process-keyed hashes in limiter memory; passwords and tokens are never stored there. The maps have fixed capacity and reject new keys when full rather than evicting active limits.

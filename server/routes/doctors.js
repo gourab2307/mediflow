@@ -11,6 +11,7 @@ const { snapshotOptions } = require('../analytics/common');
 const { AvailableSlotsError, validateSlotDate, availableSlots } = require('../doctor/availableSlots');
 const { normalizeIndianMobile } = require('../validation/indianMobile');
 const { validNewPassword } = require('../validation/password');
+const { sendClassifiedError } = require('../middleware/operationalErrors');
 
 const router = express.Router();
 
@@ -150,16 +151,8 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
       data: doctor,
     });
   } catch (error) {
-    if (error.code === 11000) {
-      return res.status(409).json({
-        success: false,
-        message: 'An account with this email already exists.',
-      });
-    }
-
-    return res.status(400).json({
-      success: false,
-      message: error.message,
+    return sendClassifiedError(req, res, error, 'doctor_create_failed', {
+      fallback: 'Unable to create doctor.', duplicateMessage: 'An account with this email already exists.',
     });
   } finally {
     if (session) await session.endSession();
@@ -289,7 +282,7 @@ router.get('/:id/available-slots', (req, res, next) => { res.set('Cache-Control'
       availableSlots(new mongoose.Types.ObjectId(req.params.id), date, session, now), snapshotOptions);
     return res.status(200).json({ success: true, ...data });
   } catch (error) {
-    if (error instanceof AvailableSlotsError || error.status === 400) return res.status(error.status).json({ success: false, message: error.message });
+    if (error instanceof AvailableSlotsError) return res.status(error.status).json({ success: false, message: error.message });
     if (error.code === 50 || error.codeName === 'MaxTimeMSExpired') return res.status(503).json({ success: false, message: 'Slot query timed out. Retry later.' });
     return res.status(500).json({ success: false, message: 'Unable to retrieve available slots.' });
   }
@@ -332,10 +325,7 @@ router.get('/:id', protect, authorize('admin', 'doctor'), async (req, res) => {
       data: doctor,
     });
   } catch (error) {
-    res.status(500).json({
-      success: false,
-      message: error.message,
-    });
+    return sendClassifiedError(req, res, error, 'doctor_read_failed', { fallback: 'Unable to load doctor.' });
   }
 });
 
@@ -430,10 +420,7 @@ router.put('/:id', protect, authorize('admin'), async (req, res) => {
       data: doctor,
     });
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    return sendClassifiedError(req, res, error, 'doctor_update_failed', { fallback: 'Unable to update doctor.' });
   }
 });
 
@@ -502,9 +489,9 @@ router.delete('/:id', protect, authorize('admin'), async (req, res) => {
       },
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || 'Unable to deactivate doctor.',
+    return sendClassifiedError(req, res, error, 'doctor_deactivate_failed', {
+      fallback: 'Unable to deactivate doctor.',
+      known: { 'Doctor not found.': 404, 'Doctor is already deactivated.': 400 },
     });
   } finally {
     await session.endSession();
@@ -567,9 +554,9 @@ router.patch('/:id/reactivate', protect, authorize('admin'), async (req, res) =>
       },
     });
   } catch (error) {
-    return res.status(error.statusCode || 500).json({
-      success: false,
-      message: error.message || 'Unable to reactivate doctor.',
+    return sendClassifiedError(req, res, error, 'doctor_reactivate_failed', {
+      fallback: 'Unable to reactivate doctor.',
+      known: { 'Doctor not found.': 404, 'Doctor is already active.': 400 },
     });
   } finally {
     await session.endSession();
