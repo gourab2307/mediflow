@@ -3,7 +3,7 @@ const Department = require('../models/Department');
 const Appointment = require('../models/Appointment');
 const DoctorAvailability = require('../models/DoctorAvailability');
 const DoctorScheduleException = require('../models/DoctorScheduleException');
-const { utcDate } = require('./scheduling');
+const { ScheduleError, utcDate } = require('./scheduling');
 
 const DAY_MS = 86_400_000;
 const MAX_APPOINTMENTS = 1000;
@@ -57,7 +57,13 @@ function isBookableSlot(schedule, date, slot, context) {
 }
 
 function validateSlotDate(value, now = new Date()) {
-  const date = utcDate(value);
+  let date;
+  try {
+    date = utcDate(value);
+  } catch (error) {
+    if (error instanceof ScheduleError) throw new AvailableSlotsError(error.status, error.message);
+    throw error;
+  }
   const today = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   if (date < today) throw new AvailableSlotsError(400, 'Past UTC dates are unavailable.');
   if (date.getTime() - today.getTime() > 90 * DAY_MS) {

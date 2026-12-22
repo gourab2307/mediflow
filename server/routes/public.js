@@ -2,8 +2,10 @@ const express = require('express');
 const mongoose = require('mongoose');
 const directory = require('../public/directory');
 const { publicOverview } = require('../public/overview');
+const { createPublicRateLimit } = require('../middleware/publicRateLimit');
 
 const router = express.Router();
+router.use(createPublicRateLimit());
 router.use((req, res, next) => { res.set('Cache-Control', 'public, max-age=60'); next(); });
 
 function noQuery(req, res, next) {

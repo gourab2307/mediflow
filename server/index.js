@@ -28,12 +28,16 @@ const { normalizeIndianMobile } = require('./validation/indianMobile');
 const { protect, authorize } = require('./middleware/authMiddleware');
 const { trackRequest, apiNotFound, apiErrorHandler } = require('./middleware/operationalErrors');
 const { createShutdown, logShutdown } = require('./lifecycle/shutdown');
+const { securityHeaders, privateApiCache } = require('./middleware/securityHeaders');
 
 const app = express();
+app.disable('x-powered-by');
 
 const allowedOrigins = corsOrigins();
 app.use(trackRequest);
+app.use(securityHeaders);
 app.use(cors({ origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin)), exposedHeaders: ['X-Request-ID'] }));
+app.use('/api', privateApiCache);
 // Billing and inventory apply smaller JSON limits before the general parser.
 app.use('/api/billing', billingRoutes);
 app.use('/api/inventory', inventoryRoutes);
