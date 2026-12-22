@@ -3,10 +3,6 @@ import MediFlowBrand from '../components/MediFlowBrand.jsx';
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ThemeToggle from '../components/ThemeToggle.jsx';
-import PatientManagement from '../components/PatientManagement.jsx';
-import DoctorManagement from '../components/DoctorManagement.jsx';
-import DepartmentManagement from '../components/DepartmentManagement.jsx';
-import AppointmentManagement from '../components/AppointmentManagement.jsx';
 import {
   LayoutDashboard,
   Users,
@@ -29,6 +25,10 @@ import DashboardOverview from '../components/dashboard/DashboardOverview.jsx';
 import AdminTopbarTools from '../components/dashboard/AdminTopbarTools.jsx';
 import { useDashboardData } from '../components/dashboard/useDashboardData.js';
 
+const PatientManagement = lazy(() => import('../components/PatientManagement.jsx'));
+const DoctorManagement = lazy(() => import('../components/DoctorManagement.jsx'));
+const DepartmentManagement = lazy(() => import('../components/DepartmentManagement.jsx'));
+const AppointmentManagement = lazy(() => import('../components/AppointmentManagement.jsx'));
 const BillingManagement = lazy(() => import('../components/BillingManagement.jsx'));
 const AnalyticsManagement = lazy(() => import('../components/AnalyticsManagement.jsx'));
 const InventoryManagement = lazy(() => import('../components/InventoryManagement.jsx'));
@@ -302,13 +302,21 @@ function AdminDashboard() {
           {activePage === 'Overview' ? (
             <DashboardOverview user={user} onNavigate={navigatePage} dashboard={dashboard} />
           ) : activePage === 'Patients' ? (
-  <PatientManagement />
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading patients…</p>}>
+    <PatientManagement />
+  </Suspense>
 ) : activePage === 'Doctors' ? (
-  <DoctorManagement />
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading doctors…</p>}>
+    <DoctorManagement />
+  </Suspense>
 ) : activePage === 'Departments' ? (
-  <DepartmentManagement />
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading departments…</p>}>
+    <DepartmentManagement />
+  </Suspense>
 ) : activePage === 'Appointments' ? (
-  <AppointmentManagement />  
+  <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading appointments…</p>}>
+    <AppointmentManagement />
+  </Suspense>
 ) : activePage === 'Billing' ? (
   <Suspense fallback={<p role="status" className="rounded-2xl border border-mf-border bg-mf-surface p-5 text-sm text-mf-muted">Loading billing…</p>}>
     <BillingManagement />

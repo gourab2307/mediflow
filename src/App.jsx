@@ -1,21 +1,24 @@
 
+import { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 
-import LandingPage from './pages/LandingPage.jsx';
-import PublicDoctorsPage from './pages/PublicDoctorsPage.jsx';
-import PublicDepartmentsPage from './pages/PublicDepartmentsPage.jsx';
-import AuthPage from './pages/AuthPage.jsx';
 import ProtectedRoute from './components/ProtectedRoute.jsx';
-import AdminDashboard from './pages/AdminDashboard.jsx';
-import DoctorDashboard from './pages/DoctorDashboard.jsx';
-import PatientDashboard from './pages/PatientDashboard.jsx';
-import AIConciergePage from './pages/AIConciergePage.jsx';
 import { ConciergeProvider } from './components/ai/ConciergeContext.jsx';
+
+const LandingPage = lazy(() => import('./pages/LandingPage.jsx'));
+const PublicDoctorsPage = lazy(() => import('./pages/PublicDoctorsPage.jsx'));
+const PublicDepartmentsPage = lazy(() => import('./pages/PublicDepartmentsPage.jsx'));
+const AuthPage = lazy(() => import('./pages/AuthPage.jsx'));
+const AIConciergePage = lazy(() => import('./pages/AIConciergePage.jsx'));
+const PatientDashboard = lazy(() => import('./pages/PatientDashboard.jsx'));
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard.jsx'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard.jsx'));
 
 function App() {
   return (
     <BrowserRouter>
       <ConciergeProvider>
+      <Suspense fallback={<div role="status" className="theme-colors flex min-h-screen items-center justify-center bg-mf-page px-4 text-sm text-mf-muted">Loading MediFlow…</div>}>
       <Routes>
         {/* Public routes */}
         <Route path="/" element={<LandingPage />} />
@@ -48,6 +51,7 @@ function App() {
           />
         </Route>
       </Routes>
+      </Suspense>
       </ConciergeProvider>
     </BrowserRouter>
   );
