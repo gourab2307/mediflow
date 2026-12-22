@@ -85,12 +85,12 @@ test('patient self-profile updates lock lifecycle, synchronize names and audit o
   assert.equal((await Patient.findById(owner.id)).bookingVersion, 0);
   assert.equal(await ActivityLog.countDocuments({ module: 'Patient', action: 'Update' }), 0);
 
-  const updated = await put(ownerUser, { name: 'Updated patient', phone: '+91 98765 43210',
+  const updated = await put(ownerUser, { name: 'Updated patient', phone: '9876543210',
     age: 32, gender: 'Male' });
   assert.equal(updated.status, 200, JSON.stringify(updated.body));
   assert.equal(updated.headers.get('cache-control'), 'private, no-store');
   assert.deepEqual(updated.body.data, { id: owner.id, name: 'Updated patient',
-    phone: '+91 98765 43210', age: 32, gender: 'Male',
+    phone: '9876543210', age: 32, gender: 'Male',
     email: ownerUser.email, role: 'patient' });
   assert.equal((await Patient.findById(owner.id)).name, 'Updated patient');
   assert.equal((await User.findById(ownerUser.id)).name, 'Updated patient');
@@ -102,7 +102,7 @@ test('patient self-profile updates lock lifecycle, synchronize names and audit o
   assert.equal(historicalRecord.status, 200);
   assert.equal(historicalRecord.body.data.diagnosis, 'Historical diagnosis');
   assert.deepEqual((await api('GET', path, ownerUser)).body.data, updated.body.data);
-  assert.equal((await put(ownerUser, { name: 'Updated patient', phone: '+91 98765 43210' })).status, 200);
+  assert.equal((await put(ownerUser, { name: 'Updated patient', phone: '9876543210' })).status, 200);
   assert.equal(await ActivityLog.countDocuments({ module: 'Patient', action: 'Update' }), 1);
   const audit = await ActivityLog.findOne({ module: 'Patient', action: 'Update' }).lean();
   assert.ok(!JSON.stringify(audit).includes('Updated patient'));

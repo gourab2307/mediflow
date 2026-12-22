@@ -39,7 +39,7 @@ test('doctor settings are scoped, atomic and enforce availability on new booking
     { isActive: false }, { name: '' }, { name: 'x'.repeat(121) }, { phone: 'bad phone' }, { bio: 'x'.repeat(2001) }, {}]) {
     assert.equal((await request('PUT', profilePath, doctorUser, body)).status, 400, JSON.stringify(body));
   }
-  const changed = await request('PUT', profilePath, doctorUser, { name: 'Dr Updated', phone: '+91 99999', bio: 'Updated bio' });
+  const changed = await request('PUT', profilePath, doctorUser, { name: 'Dr Updated', phone: '9876543210', bio: 'Updated bio' });
   assert.equal(changed.status, 200, JSON.stringify(changed.body));
   assert.equal(changed.body.data.doctor.name, 'Dr Updated');
   assert.equal(changed.body.data.account.name, 'Dr Updated');
@@ -48,7 +48,7 @@ test('doctor settings are scoped, atomic and enforce availability on new booking
   assert.equal((await Doctor.findById(other.id)).name, 'Dr Original');
   assert.equal((await User.findById(otherUser.id)).name, 'Original doctor');
   assert.equal(await ActivityLog.countDocuments({ module: 'Clinical', action: 'DoctorSelfProfileUpdate' }), 1);
-  assert.equal((await request('PUT', profilePath, doctorUser, { name: 'Dr Updated', phone: '+91 99999', bio: 'Updated bio' })).status, 200);
+  assert.equal((await request('PUT', profilePath, doctorUser, { name: 'Dr Updated', phone: '9876543210', bio: 'Updated bio' })).status, 200);
   assert.equal(await ActivityLog.countDocuments({ module: 'Clinical', action: 'DoctorSelfProfileUpdate' }), 1);
   const originalSave = ActivityLog.prototype.save;
   ActivityLog.prototype.save = function (...args) {

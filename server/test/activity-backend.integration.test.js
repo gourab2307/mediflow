@@ -82,7 +82,7 @@ test('activity feed and audit transactions on the disposable replica set', {
   await t.test('audit rejection rolls back a patient create; business rejection writes no audit', async () => {
     const patientCount = await Patient.countDocuments();
     const auditCount = await ActivityLog.countDocuments();
-    const body = { name: 'Dummy audit rollback', age: 30, gender: 'Other', phone: '555-0100' };
+    const body = { name: 'Dummy audit rollback', age: 30, gender: 'Other', phone: '9876543210' };
     const auditCollection = ActivityLog.collection.name;
     await db.command({ collMod: auditCollection, validator: { summary: { $ne: 'Patient profile created' } } });
     try {
