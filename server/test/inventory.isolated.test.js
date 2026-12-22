@@ -6,6 +6,7 @@ const mongoose = require('mongoose');
 const { loadApp } = require('./helpers/start-integration-app');
 const { request, expect } = require('./helpers/inventory-http');
 const { runAnalyticsPipeline } = require('./helpers/billing-analytics-aggregate');
+const ActivityLog = require('../models/ActivityLog');
 
 const id = () => new mongoose.Types.ObjectId().toString();
 
@@ -16,6 +17,18 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
   const events = [];
   const missingIndexes = new Set();
 
+  function asLeanDocument(record) {
+    if (!record) return record;
+    const document = JSON.parse(JSON.stringify(record));
+    for (const key of ['_id', 'createdBy', 'archivedBy']) {
+      if (document[key]) document[key] = new mongoose.Types.ObjectId(document[key]);
+    }
+    for (const key of ['createdAt', 'updatedAt', 'archivedAt']) {
+      if (document[key]) document[key] = new Date(document[key]);
+    }
+    return document;
+  }
+
   function matches(record, filter) {
     return Object.entries(filter).every(([key, value]) => {
       if (key === '$or') return value.some((clause) => matches(record, clause));
@@ -25,7 +38,7 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
         if (Object.hasOwn(value, '$gt')) return record[key] > value.$gt;
         if (Object.hasOwn(value, '$exists')) return Object.hasOwn(record, key) === value.$exists;
       }
-      return record[key] === value;
+      return String(record[key]) === String(value);
     });
   }
 
@@ -38,7 +51,7 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
   }
 
   function apply(record, update) {
-    if (update.$set) Object.assign(record, structuredClone(update.$set));
+    if (update.$set) Object.assign(record, JSON.parse(JSON.stringify(update.$set)));
     for (const key of Object.keys(update.$unset ?? {})) delete record[key];
     return record;
   }
@@ -48,15 +61,17 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
   ]) {
     t.mock.method(Model, 'createIndexes', async () => { events.push('indexes:' + collection); });
     t.mock.method(Model, 'listIndexes', async () => missingIndexes.has(collection) ? [] : [{ key: { [identifier]: 1 }, unique: true }]);
-    t.mock.method(Model, 'create', async (values) => {
+    t.mock.method(Model, 'create', async ([values], { session }) => {
+      assert(session);
       const doc = new Model(values);
       await doc.validate();
       const record = JSON.parse(JSON.stringify(doc));
-      if (committed[collection].some((current) => current[identifier] === record[identifier])) {
+      const records = session.data[collection];
+      if (records.some((current) => current[identifier] === record[identifier])) {
         throw Object.assign(new Error('Unique identifier conflict'), { code: 11000 });
       }
-      committed[collection].push(record);
-      return doc;
+      records.push(record);
+      return [doc];
     });
     t.mock.method(Model, 'aggregate', (pipeline) => ({
       readConcern(level) { assert.equal(level, 'snapshot'); return this; },
@@ -70,7 +85,7 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
       },
     }));
     t.mock.method(Model, 'findById', (key) =>
-      query((database) => structuredClone(database[collection].find((record) => record._id === key))));
+      query((database) => asLeanDocument(database[collection].find((record) => record._id === String(key)))));
     t.mock.method(Model, 'updateOne', async (filter, update, { session }) => {
       assert(session);
       events.push('lock:' + collection);
@@ -90,9 +105,9 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
         if (!record) return null;
         const updated = apply(record, changes);
         // Check the real model's document validators over the assembled record.
-        await new Model(updated).validate();
+        await new Model(asLeanDocument(updated)).validate();
         events.push('write:' + collection);
-        return structuredClone(updated);
+        return asLeanDocument(updated);
       },
     }));
   }
@@ -139,6 +154,10 @@ function testDatabase(t, { InventoryItem, Supplier, InventoryBatch }) {
 }
 
 test('inventory APIs with isolated models and simulated transactions', async (t) => {
+  t.mock.method(ActivityLog.prototype, 'save', async function (options) {
+    assert(options?.session);
+    return this;
+  });
   const app = loadApp();
   const { User, InventoryItem, Supplier, InventoryBatch } = mongoose.models;
   const db = testDatabase(t, { InventoryItem, Supplier, InventoryBatch });
@@ -152,7 +171,10 @@ test('inventory APIs with isolated models and simulated transactions', async (t)
   const [admin, inactive, doctor] = [
     { role: 'admin', isActive: true }, { role: 'admin', isActive: false }, { role: 'doctor', isActive: true },
   ].map((user) => ({ ...user, _id: id() }));
-  t.mock.method(User, 'findById', async (key) => [admin, inactive, doctor].find((user) => user._id === key));
+  t.mock.method(User, 'findById', async (key) => {
+    const user = [admin, inactive, doctor].find((candidate) => candidate._id === key);
+    return user ? { ...user, _id: new mongoose.Types.ObjectId(user._id) } : null;
+  });
   const token = (user) => jwt.sign({ sub: user._id }, secret);
   const api = (path, options) => request(app, path, { token: token(admin), ...options });
   const basicItem = { name: 'Dummy gloves', sku: ' glove-01 ', category: 'Consumable', stockUnit: 'box' };
@@ -240,7 +262,7 @@ test('inventory APIs with isolated models and simulated transactions', async (t)
     const ip = '/items/' + item._id;
     const sp = '/suppliers/' + supplier._id;
     assert.equal(expect(await put(ip, { reorderLevel: 3, name: 'Dummy renamed gloves' }), 200).data.reorderLevel, 3);
-    assert.equal(expect(await put(sp, { phone: '  555-0100  ' }), 200).data.phone, '555-0100');
+    assert.equal(expect(await put(sp, { phone: '  9876543210  ' }), 200).data.phone, '9876543210');
     for (const invalid of [{ sku: 'NEW' }, { stockVersion: 1 }, { archivedAt: null }, { createdBy: admin._id }]) {
       expect(await put(ip, invalid), 400);
     }

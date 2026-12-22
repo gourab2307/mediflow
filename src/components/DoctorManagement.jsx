@@ -1,11 +1,10 @@
 import { API_BASE_URL } from '../api/config.js';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   Search,
   Plus,
   Stethoscope,
   Pencil,
-  UserRound,
   RefreshCw,
   X,
   Trash2,
@@ -46,7 +45,7 @@ function DoctorManagement() {
   const [editingDoctor, setEditingDoctor] = useState(null);
   const [formData, setFormData] = useState(emptyForm);
   const [saving, setSaving] = useState(false);
-    async function fetchDoctors() {
+  const fetchDoctors = useCallback(async () => {
     setLoading(true);
     setError('');
 
@@ -69,9 +68,9 @@ function DoctorManagement() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [token]);
 
-  async function fetchDepartments() {
+  const fetchDepartments = useCallback(async () => {
     try {
       const response = await fetch(DEPARTMENT_URL, {
         headers: {
@@ -89,14 +88,19 @@ function DoctorManagement() {
     } catch (err) {
       setError(err.message);
     }
-  }
+  }, [token]);
 
   useEffect(() => {
-    if (token) {
-      fetchDoctors();
-      fetchDepartments();
-    }
-  }, [token]);
+    if (!token) return;
+    let active = true;
+    queueMicrotask(() => {
+      if (active) {
+        void fetchDoctors();
+        void fetchDepartments();
+      }
+    });
+    return () => { active = false; };
+  }, [token, fetchDoctors, fetchDepartments]);
     function openAddForm() {
     setEditingDoctor(null);
     setFormData(emptyForm);
@@ -138,6 +142,11 @@ function DoctorManagement() {
     setMessage('');
 
     const isEditing = Boolean(editingDoctor);
+    if (!isEditing && (Array.from(formData.password).length < 8 || new TextEncoder().encode(formData.password).length > 72)) {
+      setMessage('Use a password of at least 8 characters and at most 72 UTF-8 bytes.');
+      setSaving(false);
+      return;
+    }
     const phoneChanged = !isEditing || formData.phone.trim() !== editingDoctor.phone;
     if (phoneChanged && !normalizeIndianMobile(formData.phone)) {
       setMessage(INDIAN_MOBILE_HELP);
@@ -430,7 +439,7 @@ function DoctorManagement() {
 
                 <input
                   type="password"
-                  placeholder="Temporary password (minimum 8 characters)"
+                  placeholder="Temporary password (8 characters, at most 72 UTF-8 bytes)"
                   value={formData.password}
                   onChange={(event) =>
                     setFormData({ ...formData, password: event.target.value })

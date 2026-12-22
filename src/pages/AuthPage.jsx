@@ -2,7 +2,7 @@ import { API_BASE_URL } from '../api/config.js';
 import MediFlowBrand from '../components/MediFlowBrand.jsx';
 
 import { useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 import { bookingIntent, patientBookingPath } from '../components/public/bookingIntent.js';
 import { INDIAN_MOBILE_HELP, normalizeIndianMobile } from '../utils/indianMobile.js';
@@ -22,10 +22,14 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
 
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!isLogin && (Array.from(password).length < 8 || new TextEncoder().encode(password).length > 72)) {
+      setError('Use a password of at least 8 characters and at most 72 UTF-8 bytes.'); return;
+    }
     if (!isLogin && !normalizeIndianMobile(phone)) { setError(INDIAN_MOBILE_HELP); return; }
     setError('');
     setMessage('');
@@ -118,6 +122,11 @@ function AuthPage() {
         {message && (
           <p role="status" className="mt-4 rounded-lg bg-mf-success-soft p-3 text-sm text-mf-success">
             {message}
+          </p>
+        )}
+        {location.state?.notice && (
+          <p role="status" className="mt-4 rounded-lg bg-mf-soft p-3 text-sm text-mf-text">
+            {location.state.notice}
           </p>
         )}
 
@@ -220,12 +229,12 @@ function AuthPage() {
               id="password"
               type="password"
               autoComplete={isLogin ? 'current-password' : 'new-password'}
-              minLength={8}
+              minLength={isLogin ? undefined : 8}
               required
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="w-full rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-4 py-3 text-[var(--color-text)] outline-none focus:ring-2 focus:ring-[var(--color-primary)]"
-              placeholder="At least 8 characters"
+              placeholder={isLogin ? 'Enter your password' : 'At least 8 characters, at most 72 UTF-8 bytes'}
             />
           </div>
 

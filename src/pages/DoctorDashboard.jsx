@@ -49,12 +49,18 @@ export default function DoctorDashboard() {
     setMobileOpen(false);
     return true;
   }, [activePage, consultationAppointmentId, allowLeave]);
-  const handleLogout = useCallback(() => {
+  const handleLogout = useCallback(async () => {
     if (!allowLeave()) return;
-    logout();
-    navigate('/auth');
+    const result = await logout({ revoke: true });
+    if (result.cleared) navigate('/auth', { replace: true, state: { notice: result.confirmed
+      ? 'Signed out on all devices.'
+      : 'Signed out on this browser. Sign-out on other devices could not be confirmed; those sessions may remain active.' } });
   }, [allowLeave, logout, navigate]);
-  const handleSessionExpired = useCallback(() => { logout(); navigate('/auth'); }, [logout, navigate]);
+  const handleSessionExpired = useCallback(async () => {
+    const result = await logout();
+    if (result.cleared) navigate('/auth', { replace: true,
+      state: { notice: 'Your session expired or was revoked. Please sign in again.' } });
+  }, [logout, navigate]);
 
   useEffect(() => {
     const node = drawer.current;

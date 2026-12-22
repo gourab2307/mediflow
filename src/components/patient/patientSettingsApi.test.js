@@ -5,7 +5,7 @@ import { mapPatientProfile, patientIdentityUpdate, patientProfileRead, patientPr
   profileDirty, profileForm, profileMatches, profilePayload, profileValidation,
   selectPatientTheme } from './patientSettingsApi.js';
 
-const profile = { id: '507f1f77bcf86cd799439011', name: 'Asha Rao', phone: '+91 98765 43210',
+const profile = { id: '507f1f77bcf86cd799439011', name: 'Asha Rao', phone: '9876543210',
   age: 35, gender: 'Female', email: 'asha@example.test', role: 'patient' };
 const originalFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = originalFetch; });
@@ -18,13 +18,13 @@ test('profile response and identity update exclude protected fields', () => {
   assert.throws(() => mapPatientProfile({ success: true, data: { ...profile, age: null } }));
 });
 test('validation matches backend bounds and payload contains only editable fields', () => {
-  const form = { ...profileForm(profile), name: ' Asha Rao ', phone: ' +91 98765 43210 ', age: '0', protected: 'SECRET' };
+  const form = { ...profileForm(profile), name: ' Asha Rao ', phone: ' +91 9876543210 ', age: '0', protected: 'SECRET' };
   assert.equal(profileValidation(form), '');
-  assert.deepEqual(profilePayload(form), { name: 'Asha Rao', phone: '+91 98765 43210', age: 0, gender: 'Female' });
+  assert.deepEqual(profilePayload(form), { name: 'Asha Rao', phone: '9876543210', age: 0, gender: 'Female' });
   assert.match(profileValidation({ ...form, age: '' }), /Age/);
   assert.match(profileValidation({ ...form, age: '2.5' }), /Age/);
   assert.match(profileValidation({ ...form, age: '151' }), /Age/);
-  assert.match(profileValidation({ ...form, phone: 'abc' }), /phone/);
+  assert.match(profileValidation({ ...form, phone: 'abc' }), /Indian mobile number/);
   assert.match(profileValidation({ ...form, name: 'x'.repeat(121) }), /Name/);
   assert.match(profileValidation({ ...form, gender: 'Unknown' }), /gender/);
 });
@@ -46,7 +46,7 @@ test('authenticated read and update submit only supported fields', async () => {
   assert.equal(calls[0].options.method, 'GET');
   assert.equal(calls[1].options.method, 'PUT');
   assert.equal(calls[1].options.headers.Authorization, 'Bearer token');
-  assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Asha Rao', phone: '+91 98765 43210', age: 35, gender: 'Female' });
+  assert.deepEqual(JSON.parse(calls[1].options.body), { name: 'Asha Rao', phone: '9876543210', age: 35, gender: 'Female' });
 });
 test('network update is uncertain; validation and authorization failures are distinct', async () => {
   const form = profileForm(profile);

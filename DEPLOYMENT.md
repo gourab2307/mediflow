@@ -14,6 +14,18 @@ Set `MONGODB_URI` and `JWT_SECRET`. Set `CORS_ORIGINS` to a comma-separated list
 
 Configure `trust proxy` only after verifying the hosting provider's proxy chain and which proxy sets `X-Forwarded-For`. The AI rate limiter uses `req.ip`; an incorrect setting can collapse all users to one IP or let clients spoof addresses. Do not enable it blindly.
 
+## Authentication request limits
+
+Login allows 30 requests per IP per 15 minutes, with a separate limit of five failed password attempts per normalized account identifier and IP pair per 15 minutes. Registration allows five requests per IP per 60 minutes. Exceeded limits return HTTP 429 with `Retry-After`. A successful login clears that account-and-IP failure count but not the login IP count. Concurrent checks for the same account-and-IP pair are serialized by rejecting an additional in-flight attempt. Account identifiers are stored only as process-keyed hashes in limiter memory; passwords and tokens are never stored there. The maps have fixed capacity and reject new keys when full rather than evicting active limits.
+
+These limits are process-local, reset on restart, and do not coordinate across replicas. A distributed attacker can spread guesses across IPs and backend instances. Add shared or edge protection before unrestricted public deployment, and configure Express `trust proxy` only after verifying the actual proxy chain so `req.ip` cannot be spoofed.
+
+## Bearer-token logout
+
+`POST /api/auth/logout` requires the current bearer JWT. A successful database update increments the account's `authTokenVersion`, invalidating **all** previously issued JWTs for that account, including tokens held by other devices. An expired, invalid or already-revoked token cannot perform another logout. The JWT lifetime remains one hour; existing valid tokens continue to work until expiry or revocation. Explicit dashboard sign-out calls this endpoint with a five-second browser deadline, then clears local credentials regardless of the outcome. The sign-in page distinguishes confirmed all-device revocation from local-only sign-out. Passive cleanup after an API 401 and cross-tab storage synchronization clear local state without another logout request. A failed or timed-out request does not confirm revocation; a request that reached the server might still complete after the browser times out.
+
+The frontend currently stores JWTs in `localStorage`, where JavaScript running in the page can read them. Server-side logout limits the lifetime of a copied token only after successful revocation; it does not remove this exposure. Serve both frontend and API over HTTPS in production, review the site's XSS defenses and security headers, and never place bearer tokens in URLs or logs.
+
 ## AI and Atlas prerequisites
 
 The `mediflow` database must contain the version-controlled public knowledge chunks and a ready Atlas Vector Search index named `knowledge_vector_index` on `knowledgechunks.embedding`, 768 dimensions, cosine similarity. Run ingestion manually from `server/` after reviewing the knowledge source. Configure Gemini quota and provider credentials separately. This configuration does not deploy services or create the index.

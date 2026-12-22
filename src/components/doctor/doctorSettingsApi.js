@@ -33,7 +33,7 @@ export function profilePayload(form, current) {
 }
 export function passwordValidation(form) {
   if (!form?.currentPassword) return 'Enter your current password.';
-  if (typeof form.newPassword !== 'string' || form.newPassword.length < 8 || new TextEncoder().encode(form.newPassword).length > 72) {
+  if (typeof form.newPassword !== 'string' || Array.from(form.newPassword).length < 8 || new TextEncoder().encode(form.newPassword).length > 72) {
     return 'Use a new password of at least 8 characters and at most 72 UTF-8 bytes.';
   }
   if (form.currentPassword === form.newPassword) return 'Choose a different password.';

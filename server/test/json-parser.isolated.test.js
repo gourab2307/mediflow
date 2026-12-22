@@ -52,6 +52,9 @@ function sendJson(app, { path, body, token, encoding }) {
 }
 
 test('JSON parsing through the MediFlow Express application', async (t) => {
+  const activity = require('../activity/recordMutation');
+  t.mock.method(activity, 'recordMutation', async () => {});
+  t.mock.method(mongoose.connection, 'transaction', async (work) => work({}));
   const app = loadApp();
   app.set('env', 'test');
   const { Patient, User } = mongoose.models;
@@ -71,7 +74,7 @@ test('JSON parsing through the MediFlow Express application', async (t) => {
   t.mock.method(User, 'findById', async (id) => users.find(({ _id }) => _id.equals(id)));
   const create = t.mock.method(Patient, 'create', async (patient) => patient);
 
-  const patient = { name: 'Dummy parser patient', age: 31, gender: 'Other', phone: '555-0100' };
+  const patient = { name: 'Dummy parser patient', age: 31, gender: 'Other', phone: '9000000000' };
   const validJson = JSON.stringify(patient);
   const request = (options) => sendJson(app, {
     path: '/api/patients', body: validJson, token: admin, ...options,

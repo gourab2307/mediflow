@@ -89,7 +89,7 @@ export const patientProfileSave = (token, form, signal, current) => profileReque
 export const blankPatientPassword = () => ({ currentPassword: '', newPassword: '', confirmPassword: '' });
 export function patientPasswordValidation(form) {
   if (typeof form?.currentPassword !== 'string' || !form.currentPassword) return 'Enter your current password.';
-  if (typeof form.newPassword !== 'string' || form.newPassword.length < 8 ||
+  if (typeof form.newPassword !== 'string' || Array.from(form.newPassword).length < 8 ||
     new TextEncoder().encode(form.newPassword).length > 72) {
     return 'Use a new password of at least 8 characters and at most 72 UTF-8 bytes.';
   }

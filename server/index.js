@@ -156,16 +156,12 @@ app.post('/api/patients', protect, authorize('admin'), async (req, res) => {
   }
 });
 
-app.get('/api/patients', protect, authorize('admin', 'doctor'), async (req, res) => {
+app.get('/api/patients', protect, authorize('admin'), async (req, res) => {
   try {
     const { status = 'active', ...otherParams } = req.query;
     if (Object.keys(otherParams).length || !['active', 'archived', 'all'].includes(status)) {
       throw new PatientRequestError(400, 'Use status=active, status=archived or status=all.');
     }
-    if (status !== 'active' && req.user.role !== 'admin') {
-      throw new PatientRequestError(403, 'Only administrators can view archived patients.');
-    }
-
     // Legacy patients without isArchived are active.
     const filters = {
       active: { isArchived: { $ne: true } },
@@ -333,7 +329,7 @@ async function startServer() {
     app.listen(port, () => {
       console.log(`MediFlow server listening on port ${port}`);
     });
-  } catch (error) {
+  } catch {
     console.error('MediFlow server startup failed. Check backend configuration and database availability.');
     process.exit(1);
   }

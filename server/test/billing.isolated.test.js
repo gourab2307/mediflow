@@ -11,6 +11,8 @@ const Appointment = require('../models/Appointment');
 const Invoice = require('../models/Invoice');
 const Payment = require('../models/Payment');
 const User = require('../models/User');
+const HospitalSettings = require('../models/HospitalSettings');
+const ActivityLog = require('../models/ActivityLog');
 
 const objectId = () => new mongoose.Types.ObjectId();
 const app = express();
@@ -20,6 +22,22 @@ function deferred() {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
   return { promise, resolve };
+}
+
+function mockHospitalIssuer(t) {
+  const issuer = { name: 'Synthetic MediFlow Hospital', address: 'Test Road',
+    phone: '9876543210', email: 'billing@example.test' };
+  t.mock.method(HospitalSettings, 'findById', (id) => {
+    assert.equal(String(id), String(HospitalSettings.singletonId));
+    return { lean() { return this; }, session(session) { assert(session); return Promise.resolve(issuer); } };
+  });
+}
+
+function mockActivitySave(t) {
+  t.mock.method(ActivityLog.prototype, 'save', async function (options) {
+    assert(options?.session);
+    return this;
+  });
 }
 
 // Drive the real Express router and JSON parser through in-memory streams.
@@ -64,6 +82,12 @@ function request(path, { method = 'GET', token, body, contentType = 'application
 }
 
 test('isolated billing API checks', async (t) => {
+  mockHospitalIssuer(t);
+  mockActivitySave(t);
+  t.mock.method(mongoose.connection, 'transaction', async (run, options) => {
+    assert.deepEqual(options, { readConcern: { level: 'snapshot' }, writeConcern: { w: 'majority' } });
+    return run({});
+  });
   const secret = randomBytes(32);
   process.env.JWT_SECRET = secret.toString('hex');
   t.after(() => { delete process.env.JWT_SECRET; });
@@ -122,7 +146,8 @@ test('isolated billing API checks', async (t) => {
     indexAttempts++;
     if (failIndex) throw new Error('Dummy index failure');
   });
-  t.mock.method(Invoice, 'create', async (fields) => {
+  t.mock.method(Invoice, 'create', async ([fields], { session }) => {
+    assert(session);
     createCalls++;
     if (simulateNumberCollision) {
       simulateNumberCollision = false;
@@ -140,7 +165,7 @@ test('isolated billing API checks', async (t) => {
     storedInvoice = new Invoice(fields);
     lastFields = fields;
     await storedInvoice.validate();
-    return storedInvoice;
+    return [storedInvoice];
   });
   const create = (value = body, options = {}) =>
     request('/invoices', { method: 'POST', token: adminToken, body: value, ...options });
@@ -320,6 +345,8 @@ test('isolated billing API checks', async (t) => {
 });
 
 test('isolated payment recording and history', async (t) => {
+  mockHospitalIssuer(t);
+  mockActivitySave(t);
   const secret = randomBytes(32).toString('hex');
   process.env.JWT_SECRET = secret;
   t.after(() => { delete process.env.JWT_SECRET; });

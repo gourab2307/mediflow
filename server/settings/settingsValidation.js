@@ -1,3 +1,5 @@
+const { validNewPassword, validLoginPassword } = require('../validation/password');
+
 class SettingsError extends Error {
   constructor(status, message) { super(message); this.status = status; }
 }
@@ -30,9 +32,8 @@ function passwordFields(input) {
     throw new SettingsError(400, 'Provide currentPassword and newPassword only.');
   }
   const { currentPassword, newPassword } = input;
-  if (typeof currentPassword !== 'string' || !currentPassword || typeof newPassword !== 'string' ||
-    newPassword.length < 8 || Buffer.byteLength(newPassword, 'utf8') > 72 || currentPassword === newPassword) {
-    throw new SettingsError(400, 'Provide a different password of 8 to 72 UTF-8 bytes.');
+  if (!validLoginPassword(currentPassword) || !validNewPassword(newPassword) || currentPassword === newPassword) {
+    throw new SettingsError(400, 'Provide a different password of at least 8 characters and at most 72 UTF-8 bytes.');
   }
   return { currentPassword, newPassword };
 }

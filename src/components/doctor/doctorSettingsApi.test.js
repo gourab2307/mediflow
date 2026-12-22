@@ -3,18 +3,18 @@ import assert from 'node:assert/strict';
 import { doctorPasswordChange, doctorProfileRead, doctorProfileSave, passwordValidation, profilePayload,
   profileValidation, validProfile } from './doctorSettingsApi.js';
 
-const profile = { doctor: { name: 'Dr Asha Rao', phone: '+91 98765 43210', bio: 'General medicine',
+const profile = { doctor: { name: 'Dr Asha Rao', phone: '9876543210', bio: 'General medicine',
   specialization: 'Medicine', qualification: 'MBBS', experience: 8, consultationFee: 500,
   availabilityStatus: 'Available', department: { name: 'Medicine' } },
 account: { name: 'Dr Asha Rao', email: 'asha@example.test', role: 'doctor' } };
 
 test('doctor profile uses only editable fields and validates backend bounds', () => {
   assert.equal(validProfile(profile), true);
-  assert.deepEqual(profilePayload({ name: ' Dr Asha Rao ', phone: ' +91 98765 43210 ', bio: ' Care ' }),
-    { name: 'Dr Asha Rao', phone: '+91 98765 43210', bio: 'Care' });
+  assert.deepEqual(profilePayload({ name: ' Dr Asha Rao ', phone: ' +91 9876543210 ', bio: ' Care ' }),
+    { name: 'Dr Asha Rao', phone: '9876543210', bio: 'Care' });
   assert.match(profileValidation({ name: '', phone: '123', bio: '' }), /Name/);
-  assert.match(profileValidation({ name: 'Doctor', phone: 'abc', bio: '' }), /phone/);
-  assert.match(profileValidation({ name: 'Doctor', phone: '123', bio: 'x'.repeat(2001) }), /2,000/);
+  assert.match(profileValidation({ name: 'Doctor', phone: 'abc', bio: '' }), /Indian mobile number/);
+  assert.match(profileValidation({ name: 'Doctor', phone: '9876543210', bio: 'x'.repeat(2001) }), /2,000/);
 });
 
 test('password validation matches character and UTF-8 byte limits', () => {
@@ -34,11 +34,11 @@ test('profile read and update use authenticated endpoints and allowlisted payloa
   try {
     const signal = new AbortController().signal;
     assert.equal((await doctorProfileRead('token', signal)).doctor.name, 'Dr Asha Rao');
-    await doctorProfileSave('token', { name: 'Dr Asha Rao', phone: '12345', bio: '' }, signal);
+    await doctorProfileSave('token', { name: 'Dr Asha Rao', phone: '8765432109', bio: '' }, signal);
     assert.match(calls[0].url, /settings\/profile$/);
     assert.equal(calls[1].init.method, 'PUT');
     assert.equal(calls[1].init.headers.Authorization, 'Bearer token');
-    assert.deepEqual(JSON.parse(calls[1].init.body), { name: 'Dr Asha Rao', phone: '12345', bio: '' });
+    assert.deepEqual(JSON.parse(calls[1].init.body), { name: 'Dr Asha Rao', phone: '8765432109', bio: '' });
   } finally { globalThis.fetch = original; }
 });
 

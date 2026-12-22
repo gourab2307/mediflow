@@ -10,12 +10,13 @@ const { resolveActivePatient } = require('../middleware/patientAuthorization');
 const { snapshotOptions } = require('../analytics/common');
 const { AvailableSlotsError, validateSlotDate, availableSlots } = require('../doctor/availableSlots');
 const { normalizeIndianMobile } = require('../validation/indianMobile');
+const { validNewPassword } = require('../validation/password');
 
 const router = express.Router();
 
 // Create a doctor account and professional profile
 router.post('/', protect, authorize('admin'), async (req, res) => {
-  const session = await mongoose.startSession();
+  let session;
 
   try {
     const {
@@ -35,7 +36,6 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
     if (
       !name?.trim() ||
       !email?.trim() ||
-      !password ||
       !specialization?.trim() ||
       !qualification?.trim() ||
       experience === undefined ||
@@ -50,10 +50,10 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
     const normalizedPhone = normalizeIndianMobile(phone);
     if (!normalizedPhone) return res.status(400).json({ success: false, message: 'Enter a valid 10-digit Indian mobile number.' });
 
-    if (password.length < 8) {
+    if (!validNewPassword(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long.',
+        message: 'Password must have at least 8 characters and at most 72 UTF-8 bytes.',
       });
     }
 
@@ -104,6 +104,7 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
 
     let createdDoctor;
 
+    session = await mongoose.startSession();
     await session.withTransaction(async () => {
       const [user] = await User.create(
         [
@@ -161,7 +162,7 @@ router.post('/', protect, authorize('admin'), async (req, res) => {
       message: error.message,
     });
   } finally {
-    await session.endSession();
+    if (session) await session.endSession();
   }
 });
 

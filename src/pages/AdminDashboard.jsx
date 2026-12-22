@@ -118,11 +118,18 @@ function AdminDashboard() {
     },
   ];
 
-  const handleLogout = useCallback(() => {
-    logout();
-    navigate('/auth');
+  const handleLogout = useCallback(async () => {
+    const result = await logout({ revoke: true });
+    if (result.cleared) navigate('/auth', { replace: true, state: { notice: result.confirmed
+      ? 'Signed out on all devices.'
+      : 'Signed out on this browser. Sign-out on other devices could not be confirmed; those sessions may remain active.' } });
   }, [logout, navigate]);
-  const dashboard = useDashboardData(token, handleLogout);
+  const handleSessionExpired = useCallback(async () => {
+    const result = await logout();
+    if (result.cleared) navigate('/auth', { replace: true,
+      state: { notice: 'Your session expired or was revoked. Please sign in again.' } });
+  }, [logout, navigate]);
+  const dashboard = useDashboardData(token, handleSessionExpired);
 
   const sidebar = (
     <>

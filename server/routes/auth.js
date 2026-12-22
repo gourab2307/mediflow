@@ -5,14 +5,16 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Patient = require('../models/Patient');
 const mongoose = require('mongoose');
-const { getPatientTokenVersion, getAuthTokenVersion } = require('../middleware/authMiddleware');
+const { protect, getPatientTokenVersion, getAuthTokenVersion } = require('../middleware/authMiddleware');
 const { recordMutation } = require('../activity/recordMutation');
 const { normalizeIndianMobile } = require('../validation/indianMobile');
+const { validNewPassword, validLoginPassword, LOGIN_PASSWORD_MAX_BYTES } = require('../validation/password');
+const { authRateLimit } = require('../middleware/authRateLimit');
 
 const router = express.Router();
 
 // Register a patient account
-router.post('/register', async (req, res) => {
+router.post('/register', authRateLimit.registrationIp, async (req, res) => {
   let session;
 
   try {
@@ -21,7 +23,6 @@ router.post('/register', async (req, res) => {
     if (
       !name?.trim() ||
       !email?.trim() ||
-      !password ||
       age === undefined ||
       !gender ||
       !phone?.trim()
@@ -32,10 +33,10 @@ router.post('/register', async (req, res) => {
       });
     }
 
-    if (typeof password !== 'string' || password.length < 8) {
+    if (!validNewPassword(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be at least 8 characters long.',
+        message: 'Password must have at least 8 characters and at most 72 UTF-8 bytes.',
       });
     }
 
@@ -152,7 +153,9 @@ router.post('/register', async (req, res) => {
 });
 
 // Log in
-router.post('/login', async (req, res) => {
+router.post('/login', authRateLimit.loginIp, async (req, res) => {
+  let reservation;
+  let outcome = 'neutral';
   try {
     const { email, password } = req.body;
 
@@ -168,11 +171,21 @@ router.post('/login', async (req, res) => {
       });
     }
 
+    if (!validLoginPassword(password)) {
+      return res.status(400).json({ success: false,
+        message: `Password must be at most ${LOGIN_PASSWORD_MAX_BYTES.toLocaleString('en-US')} UTF-8 bytes.` });
+    }
+
+    const normalizedEmail = email.trim().toLowerCase();
+    reservation = authRateLimit.reserveFailure(req, normalizedEmail);
+    if (!reservation.ok) return authRateLimit.reject(res, reservation.retryAfter);
+
     const user = await User.findOne({
-      email: email.trim().toLowerCase(),
+      email: normalizedEmail,
     }).select('+password');
 
     if (!user || !(await bcrypt.compare(password, user.password))) {
+      outcome = 'failure';
       return res.status(401).json({
         success: false,
         message: 'Invalid email or password.',
@@ -214,6 +227,7 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
     await recordMutation(user, 'Authentication', 'Login', 'User', user._id);
+    outcome = 'success';
 
     return res.status(200).json({
       success: true,
@@ -235,6 +249,31 @@ router.post('/login', async (req, res) => {
       success: false,
       message: 'Unable to log in.',
     });
+  } finally {
+    reservation?.finish?.(outcome);
+  }
+});
+
+// Revoke every outstanding bearer token for the authenticated account.
+router.post('/logout', protect, async (req, res) => {
+  const version = getAuthTokenVersion(req.user);
+  if (version === undefined || version >= Number.MAX_SAFE_INTEGER) {
+    return res.status(409).json({ success: false, message: 'Unable to log out. Please try again.' });
+  }
+
+  try {
+    const versionFilter = version === 0
+      ? { $or: [{ authTokenVersion: 0 }, { authTokenVersion: { $exists: false } }] }
+      : { authTokenVersion: version };
+    const result = await User.updateOne({ _id: req.user._id, role: req.user.role, isActive: true,
+      ...(req.user.role === 'patient' ? { patientArchiveSuspended: { $ne: true } } : {}),
+      ...versionFilter }, { $inc: { authTokenVersion: 1 } });
+    if (result.matchedCount !== 1 || result.modifiedCount !== 1) {
+      return res.status(401).json({ success: false, message: 'Session is no longer valid. Please log in again.' });
+    }
+    return res.json({ success: true, message: 'Logged out on all devices.' });
+  } catch {
+    return res.status(503).json({ success: false, message: 'Unable to confirm logout. Please try again.' });
   }
 });
 

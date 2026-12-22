@@ -36,7 +36,7 @@ export function hospitalError(value) {
 
 export function passwordError(value) {
   if (!value.currentPassword) return 'Enter your current password.';
-  if (value.newPassword.length < 8 || new TextEncoder().encode(value.newPassword).length > 72) return 'Use a new password of 8 to 72 UTF-8 bytes.';
+  if (Array.from(value.newPassword).length < 8 || new TextEncoder().encode(value.newPassword).length > 72) return 'Use a new password of at least 8 characters and at most 72 UTF-8 bytes.';
   if (value.newPassword === value.currentPassword) return 'Choose a different password.';
   if (value.confirmPassword !== value.newPassword) return 'New passwords do not match.';
   return '';
