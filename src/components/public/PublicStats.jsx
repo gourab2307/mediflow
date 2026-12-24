@@ -4,6 +4,7 @@ import { usePublicOverview } from './publicOverviewContext.js'
 import { usePointerEffects } from './usePointerEffects.js'
 import AnimatedCounter from './AnimatedCounter.jsx'
 import ScrollReveal from './ScrollReveal.jsx'
+import ConnectingMessage from './ConnectingMessage.jsx'
 
 const metrics = [
   { key: 'activeDoctors', label: 'Active doctors', detail: 'Across active departments', icon: Stethoscope },
@@ -40,6 +41,7 @@ export default function PublicStats() {
     <div className="relative mx-auto max-w-6xl">
       <ScrollReveal><p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-mf-accent">MediFlow at a glance</p><h2 id="public-stats-heading" className="mx-auto mt-3 max-w-2xl text-center text-3xl font-bold tracking-tight sm:text-4xl">Care teams, clearly connected.</h2><p className="mx-auto mt-4 max-w-2xl text-center text-sm leading-7 text-mf-muted sm:text-base">A live view of active departments and doctors in the public directory.</p></ScrollReveal>
       {state.status === 'loading' && <div role="status" aria-label="Loading public statistics" className="mt-10 grid gap-4 md:grid-cols-3">{metrics.map((metric) => <div key={metric.key} className="h-56 animate-pulse rounded-3xl border border-mf-border bg-mf-surface/70 p-7 motion-reduce:animate-none"><div className="size-11 rounded-xl bg-mf-skeleton" /><div className="mt-7 h-10 w-20 rounded bg-mf-skeleton" /><div className="mt-4 h-4 w-36 rounded bg-mf-skeleton" /><span className="sr-only">Loading</span></div>)}</div>}
+      {state.status === 'loading' && <ConnectingMessage />}
       {state.status === 'error' && <div role="alert" className="mx-auto mt-10 max-w-xl rounded-2xl border border-mf-border bg-mf-surface/80 p-6 text-center"><p className="font-semibold text-mf-text">Public statistics are unavailable.</p><p className="mt-2 text-sm text-mf-muted">{state.error}</p><button type="button" onClick={state.retry} className="mt-5 inline-flex items-center gap-2 rounded-xl border border-mf-accent-line px-4 py-2 text-sm font-semibold text-mf-accent hover:bg-mf-accent-soft focus-visible:outline-2 focus-visible:outline-mf-accent"><RotateCcw size={16} aria-hidden="true" />Retry</button></div>}
       {state.status === 'ready' && <div className="mt-10 grid gap-4 md:grid-cols-3">{metrics.map((metric, index) => <StatCard key={metric.key} metric={metric} value={state.data.counts[metric.key]} index={index} />)}</div>}
       <p className="mt-5 text-center text-xs leading-5 text-mf-muted">“Available” is a doctor profile status. Open appointment slots must be checked after sign-in.</p>

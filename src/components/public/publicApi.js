@@ -1,6 +1,9 @@
 import { API_BASE_URL } from '../../api/config.js';
 const API_BASE = API_BASE_URL + '/api/public'
 const MAX_RESPONSE_BYTES = 1_000_000
+const RECOVERY_MS = 90_000
+const ATTEMPT_MS = 30_000
+const RETRY_DELAYS_MS = [1_000, 2_000, 4_000, 8_000]
 
 export class PublicApiError extends Error {
   constructor(message, status = 0) { super(message); this.name = 'PublicApiError'; this.status = status }
@@ -15,15 +18,9 @@ function queryString(filters, allowed) {
   return params.size ? `?${params}` : ''
 }
 
-async function request(path, signal) {
-  const timeout = AbortSignal.timeout(10000)
-  const combined = signal ? AbortSignal.any([signal, timeout]) : timeout
+async function readResponse(path, signal) {
   let response
-  try { response = await fetch(`${API_BASE}${path}`, { method: 'GET', headers: { Accept: 'application/json' }, signal: combined }) }
-  catch (error) {
-    if (signal?.aborted) throw error
-    throw new PublicApiError('Unable to reach the directory. Please retry.')
-  }
+  response = await fetch(`${API_BASE}${path}`, { method: 'GET', headers: { Accept: 'application/json' }, signal })
   if (!response.ok) throw new PublicApiError(response.status >= 500 ? 'Directory is temporarily unavailable. Please retry.' : 'Directory request could not be completed.', response.status)
   const length = Number(response.headers.get('content-length'))
   if (Number.isFinite(length) && length > MAX_RESPONSE_BYTES) throw new PublicApiError('Directory response is too large.')
@@ -33,6 +30,39 @@ async function request(path, signal) {
   try { body = JSON.parse(text) } catch { throw new PublicApiError('Invalid directory response.') }
   if (body?.success !== true) throw new PublicApiError('Invalid directory response.')
   return body
+}
+
+function pause(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal.aborted) { reject(signal.reason); return }
+    const timer = setTimeout(() => { signal.removeEventListener('abort', onAbort); resolve() }, ms)
+    function onAbort() { clearTimeout(timer); reject(signal.reason) }
+    signal.addEventListener('abort', onAbort, { once: true })
+  })
+}
+
+async function request(path, signal) {
+  const deadline = AbortSignal.timeout(RECOVERY_MS)
+  const overall = signal ? AbortSignal.any([signal, deadline]) : deadline
+  for (let attempt = 0; ; attempt += 1) {
+    overall.throwIfAborted()
+    const timeout = AbortSignal.timeout(ATTEMPT_MS)
+    const combined = AbortSignal.any([overall, timeout])
+    try { return await readResponse(path, combined) }
+    catch (error) {
+      if (signal?.aborted) throw signal.reason ?? error
+      if (deadline.aborted) throw new PublicApiError('Directory is taking too long. Please retry.')
+      const retryable = timeout.aborted || !(error instanceof PublicApiError) || [502, 503, 504].includes(error.status)
+      if (!retryable) throw error
+      const delay = RETRY_DELAYS_MS[attempt]
+      if (delay === undefined) throw new PublicApiError('Directory is temporarily unavailable. Please retry.')
+      try { await pause(delay, overall) }
+      catch (reason) {
+        if (signal?.aborted) throw signal.reason ?? reason
+        throw new PublicApiError('Directory is taking too long. Please retry.')
+      }
+    }
+  }
 }
 
 function list(body) {
